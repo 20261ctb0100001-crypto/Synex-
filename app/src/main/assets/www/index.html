@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090811">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SYNEX">
+<meta name="description" content="SYNEX — seu espaço de inteligência artificial.">
+<title>SYNEX — AI Workspace</title>
+<style>
+:root{color-scheme:dark;--bg:#090811;--panel:#11101b;--panel2:#171526;--line:#29263d;--text:#f5f2ff;--muted:#9b96b3;--purple:#9b70ff;--blue:#58b9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#2b1952 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{min-height:100vh;display:grid;grid-template-columns:260px 1fr}
+.sidebar{border-right:1px solid var(--line);background:#0c0b14dd;padding:22px 16px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:11px;padding:4px 8px}.mark{width:38px;height:38px;filter:drop-shadow(0 0 12px #9665ff88)}.brand-name{font-weight:800;letter-spacing:3px;font-size:19px}.brand-sub{color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:-3px}
+.newchat{border:1px solid #6d50a9;background:linear-gradient(120deg,#38225f,#211b39);border-radius:12px;padding:12px;text-align:left;font-weight:650}
+.navtitle{color:#77718e;font-size:10px;letter-spacing:1.8px;font-weight:700;padding:0 10px;margin-bottom:-12px}.nav{display:grid;gap:6px}.nav button{background:transparent;border:1px solid transparent;border-radius:10px;padding:10px 12px;text-align:left;color:#c9c4dc;display:flex;align-items:center;gap:11px}.nav button.active,.nav button:hover{background:#211b34;border-color:#393052;color:white}.nav .ico{width:18px;text-align:center;color:#b49aff}.sidebottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 8px 0;color:var(--muted);font-size:12px}
+main{min-width:0;display:flex;flex-direction:column;min-height:100vh}.topbar{height:70px;border-bottom:1px solid #242136;display:flex;align-items:center;justify-content:space-between;padding:0 30px}.status{font-size:12px;color:#a8a1bd;display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;border-radius:50%;background:#a47cff;box-shadow:0 0 10px #a47cff}
+.profile{border:1px solid var(--line);background:#151321;border-radius:30px;padding:8px 13px;color:#c9c3dc;font-size:12px}
+.content{width:min(900px,100%);margin:0 auto;padding:52px 26px 34px;display:flex;flex-direction:column;flex:1}
+.hero{text-align:center;margin:24px 0 34px}.orb{width:92px;height:92px;margin:0 auto 22px;border-radius:50%;position:relative;background:radial-gradient(circle at 40% 35%,#d9c5ff 0,#9b70ff 16%,#50358e 42%,#17142c 72%);box-shadow:0 0 28px #8d5aff66,0 0 85px #673bc944,inset 0 0 22px #e2d5ff66}.orb:before,.orb:after{content:"";position:absolute;inset:-9px;border:1px solid #a783ff88;border-radius:50%;transform:rotate(32deg) scaleY(.42)}.orb:after{transform:rotate(-32deg) scaleY(.42);border-color:#66bfff88}.hero h1{font-size:clamp(28px,5vw,43px);letter-spacing:-1.6px;margin:0 0 9px}.gradient{background:linear-gradient(90deg,#c6aaff,#76c8ff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);margin:0}
+.chatbox{border:1px solid #39324f;background:#12111d;border-radius:18px;padding:14px;box-shadow:0 18px 55px #0005}.chatbox textarea{width:100%;min-height:68px;resize:vertical;background:transparent;border:0;outline:0;color:white;padding:8px;font-size:15px}.chatbox textarea::placeholder{color:#77718d}.composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.tools{display:flex;gap:7px;flex-wrap:wrap}.tool{border:1px solid #373149;background:#1a1827;color:#c6bfdc;border-radius:9px;padding:7px 10px;font-size:12px}.send{border:0;background:linear-gradient(110deg,#8b5cf6,#4d8fe8);padding:9px 17px;border-radius:10px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.card{border:1px solid var(--line);background:#11101a;border-radius:14px;padding:16px;text-align:left;min-height:115px;transition:.2s}.card:hover{border-color:#7558ae;transform:translateY(-2px)}.card .symbol{font-size:20px;margin-bottom:9px}.card strong{display:block;font-size:13px}.card small{color:var(--muted);font-size:11px}
+.messages{display:grid;gap:12px;margin:10px 0 18px}.message{padding:13px 15px;border-radius:13px;max-width:85%;white-space:pre-wrap}.message.user{justify-self:end;background:#30234c;border:1px solid #57417f}.message.system{justify-self:start;background:#151421;border:1px solid var(--line);color:#c9c3d8}
+footer{text-align:center;color:#69647c;font-size:11px;margin-top:auto;padding:25px 0 0}
+.overlay{position:fixed;inset:0;background:#05040bd9;display:none;place-items:center;padding:20px;z-index:5}.overlay.show{display:grid}.dialog{width:min(420px,100%);background:#151321;border:1px solid #484064;border-radius:18px;padding:23px;box-shadow:0 25px 90px #000a}.dialog h2{margin:0 0 8px;font-size:20px}.dialog p{color:var(--muted);font-size:13px}.dialog button{background:#29233c;border:1px solid #4c4169;border-radius:9px;padding:9px 14px}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{display:none}.topbar{height:58px;padding:0 16px}.content{padding:34px 16px 24px}.hero{margin:20px 0 28px}.cards{grid-template-columns:1fr}.card{min-height:0;display:flex;align-items:center;gap:13px}.card .symbol{margin:0}.card small{display:block}.profile{padding:7px 10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="brand">
+<svg class="mark" viewBox="0 0 64 64" fill="none" aria-label="Símbolo SYNEX"><circle cx="32" cy="32" r="5" fill="#E8DCFF"/><ellipse cx="32" cy="32" rx="27" ry="11" stroke="#A77BFF" stroke-width="2" transform="rotate(35 32 32)"/><ellipse cx="32" cy="32" rx="27" ry="11" stroke="#70C7FF" stroke-width="2" transform="rotate(-35 32 32)"/><circle cx="52" cy="20" r="3" fill="#BCA0FF"/></svg>
+<div><div class="brand-name">SYNEX</div><div class="brand-sub">INTELLIGENCE</div></div>
+</div>
+<button class="newchat" id="newChat">＋ &nbsp; Nova conversa</button>
+<div class="navtitle">ESPAÇO DE TRABALHO</div>
+<nav class="nav">
+<button class="active" data-tool="Chat"><span class="ico">◈</span> Chat</button>
+<button data-tool="Imagens"><span class="ico">▧</span> Criar imagem</button>
+<button data-tool="Vídeos"><span class="ico">▶</span> Criar vídeo</button>
+<button data-tool="Arquivos"><span class="ico">▤</span> Arquivos e PDF</button>
+<button data-tool="Sites"><span class="ico">⌘</span> Criador de sites</button>
+</nav>
+<div class="sidebottom">SYNEX • versão inicial<br>Seu espaço. Suas ideias.</div>
+</aside>
+<main>
+<header class="topbar"><div class="status"><span class="dot"></span> Workspace inicial</div><div id="googleBtn"><button class="profile" id="login">Entrar com Google</button></div></header>
+<section class="content">
+<div class="hero"><div class="orb"></div><h1>O que vamos <span class="gradient">criar hoje?</span></h1><p>Uma nova forma de transformar ideias em possibilidades.</p></div>
+<div class="messages" id="messages" aria-live="polite"></div>
+<div class="chatbox">
+<textarea id="prompt" placeholder="Pergunte alguma coisa para a SYNEX..." aria-label="Mensagem para SYNEX"></textarea>
+<div class="composer-bottom"><div class="tools"><button class="tool" id="attach">＋ Anexar</button><button class="tool" data-tool="Imagens">▧ Imagem</button><button class="tool" data-tool="Vídeos">▶ Vídeo</button></div><button class="send" id="send">Enviar ↗</button></div>
+</div>
+<div class="cards">
+<button class="card" data-tool="Imagens"><div class="symbol">✧</div><div><strong>Criar imagens</strong><small>Transforme descrições em arte visual.</small></div></button>
+<button class="card" data-tool="Vídeos"><div class="symbol">▷</div><div><strong>Criar vídeos</strong><small>Prepare ideias para vídeos com IA.</small></div></button>
+<button class="card" data-tool="Sites"><div class="symbol">⌘</div><div><strong>Criar um site</strong><small>Comece um projeto para a web.</small></div></button>
+</div>
+<footer>Conecte sua conta Google para usar os recursos de IA.</footer>
+</section>
+</main>
+</div>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="dialog"><h2 id="dialogTitle">Integração em preparação</h2><p id="dialogText">Esta área já faz parte da interface. Para funcionar de verdade, ainda precisamos conectar o serviço correspondente com segurança.</p><button id="closeDialog">Entendi</button></div></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $=s=>document.querySelector(s), overlay=$('#overlay');
+let googleCredential=null, googleClientId='', activeTool='Chat', history=[];
+function notice(title,body){$('#dialogTitle').textContent=title;$('#dialogText').textContent=body;overlay.classList.add('show')}
+function addMessage(text,kind='system'){const m=document.createElement('div');m.className='message '+kind;m.textContent=text;$('#messages').append(m);m.scrollIntoView({behavior:'smooth',block:'nearest'});return m}
+function setBusy(value){$('#send').disabled=value;$('#send').textContent=value?'Aguarde…':'Enviar ↗'}
+function choose(tool){
+ activeTool=tool;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));
+ const labels={Chat:'Pergunte alguma coisa para a SYNEX…',Imagens:'Descreva a imagem que deseja criar…',Vídeos:'Descreva o vídeo que deseja criar…',Arquivos:'Descreva o que deseja fazer com um arquivo…',Sites:'Descreva o site que deseja criar…'};
+ $('#prompt').placeholder=labels[tool]||labels.Chat;
+ const titles={Chat:'O que vamos criar hoje?',Imagens:'Vamos criar uma imagem',Vídeos:'Vamos criar um vídeo',Arquivos:'Trabalhe com seus arquivos',Sites:'Vamos criar seu site'};
+ $('.hero h1').innerHTML=(titles[tool]||titles.Chat).replace('imagem','<span class="gradient">imagem</span>').replace('vídeo','<span class="gradient">vídeo</span>').replace('arquivos','<span class="gradient">arquivos</span>').replace('site','<span class="gradient">site</span>');
+ if(tool==='Arquivos'||tool==='Sites')notice(tool,tool==='Arquivos'?'A integração de arquivos ainda precisa ser configurada.':'O criador de sites será conectado em uma próxima etapa.');
+ $('#prompt').focus();
+}
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.tool)));
+$('#closeDialog').onclick=()=>overlay.classList.remove('show');overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('show')});
+$('#login').onclick=()=>notice('Login Google','Para ativar o login, configure GOOGLE_CLIENT_ID nas variáveis do Cloudflare Pages e adicione o domínio publicado como origem autorizada no Google Cloud.');
+$('#attach').onclick=()=>notice('Anexos','O envio de arquivos será ativado em uma etapa própria.');
+$('#newChat').onclick=()=>{history=[];$('#messages').innerHTML='';$('#prompt').value='';$('#prompt').focus()};
+async function setupGoogle(){
+ try{const r=await fetch('/api/config');const d=await r.json();googleClientId=d.googleClientId||'';}catch{}
+ if(!googleClientId){$('#googleBtn').innerHTML='<button class="profile" id="login">Login Google pendente</button>';$('#login').onclick=()=>notice('Configuração necessária','Adicione GOOGLE_CLIENT_ID nas variáveis de ambiente do Cloudflare Pages para ativar o login Google.');return;}
+ const wait=()=>{if(!window.google?.accounts?.id){setTimeout(wait,250);return;}google.accounts.id.initialize({client_id:googleClientId,callback:response=>{googleCredential=response.credential;$('#googleBtn').innerHTML='<span class="profile">Conta Google conectada</span>';addMessage('Conta Google conectada. Agora você pode conversar e criar imagens.');}});$('#googleBtn').innerHTML='';google.accounts.id.renderButton($('#googleBtn'),{theme:'filled_black',size:'medium',shape:'pill',text:'signin_with',locale:'pt-BR'});};
+ wait();
+}
+async function api(path,payload){
+ if(!googleCredential){notice('Entre com Google','Faça login com sua conta Google antes de usar os recursos da SYNEX.');throw new Error('Faça login com Google para continuar.');}
+ const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+googleCredential},body:JSON.stringify(payload)});
+ const d=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ if(!r.ok)throw new Error(d.error||'Não foi possível concluir a solicitação.');
+ return d;
+}
+async function send(){
+ const value=$('#prompt').value.trim();if(!value)return;
+ $('#prompt').value='';addMessage(value,'user');setBusy(true);
+ try{
+  if(activeTool==='Chat'){
+   history.push({role:'user',text:value});
+   const d=await api('/api/chat',{messages:history.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.text}]}))});
+   history.push({role:'assistant',text:d.answer});addMessage(d.answer);
+  }else if(activeTool==='Imagens'){
+   addMessage('Gerando sua imagem…');
+   const d=await api('/api/image',{prompt:value});
+   const wrap=document.createElement('div');wrap.className='message system';
+   const img=document.createElement('img');img.alt='Imagem gerada pela SYNEX';img.src='data:'+(d.mimeType||'image/png')+';base64,'+d.image;img.style.cssText='display:block;max-width:100%;height:auto;border-radius:10px';
+   wrap.append(img);if(d.note){const p=document.createElement('p');p.textContent=d.note;wrap.append(p)}$('#messages').append(wrap);wrap.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }else if(activeTool==='Vídeos'){
+   addMessage('Enviando pedido de vídeo ao provedor…');
+   const d=await api('/api/video',{prompt:value});
+   if(d.videoUrl){const a=document.createElement('a');a.href=d.videoUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir vídeo gerado';a.className='message system';$('#messages').append(a);}
+   else if(d.videoData){const v=document.createElement('video');v.controls=true;v.src='data:'+(d.mimeType||'video/mp4')+';base64,'+d.videoData;v.style.maxWidth='100%';$('#messages').append(v);}
+   else addMessage(d.message||'O provedor recebeu o pedido, mas ainda não retornou o arquivo.');
+  }else{notice(activeTool,'Esta ferramenta ainda está em preparação.');}
+ }catch(e){addMessage(e.message||'Ocorreu um erro.');}
+ finally{setBusy(false)}
+}
+$('#send').onclick=send;$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+setupGoogle();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+</script>
+</body>
+</html>
