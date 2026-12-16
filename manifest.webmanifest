@@ -1,0 +1,19 @@
+{
+  "name": "SYNEX — Inteligência Artificial",
+  "short_name": "SYNEX",
+  "description": "Seu espaço pessoal de inteligência artificial.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090811",
+  "theme_color": "#090811",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
