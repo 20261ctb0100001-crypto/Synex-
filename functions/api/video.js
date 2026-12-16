@@ -8,9 +8,9 @@ export async function onRequestPost({ request, env }) {
   const prompt = String(body?.prompt || "").trim().slice(0, 3000);
   if (!prompt) return safeError("Descreva o vídeo que deseja criar.", 400);
   const model = env.GEMINI_VIDEO_MODEL || "gemini-omni-1.2-flash";
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions?key=" + encodeURIComponent(env.GEMINI_API_KEY), {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
       model,
       input: prompt,
