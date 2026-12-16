@@ -1,38 +1,52 @@
 # SYNEX
 
-Workspace web da SYNEX, com interface responsiva e endpoints server-side para conectar o Gemini.
+Aplicativo web instalável (PWA) da SYNEX, com interface responsiva em português, tema escuro e identidade visual roxa/azul.
 
-## Recursos preparados
+## O que já está no projeto
 
-- Chat com Gemini 3.1 Flash.
-- Geração de imagens com Gemini 3.1 Flash Image.
-- Endpoint experimental de geração de vídeo com Gemini Omni.
-- Login Google com validação do token no servidor.
-- Chaves de API mantidas como variáveis secretas no servidor.
+- Interface responsiva para celular e computador.
+- Atalho instalável no Android pelo Chrome (manifesto e ícone).
+- Cache básico da interface para abrir a estrutura do app mesmo com conexão instável.
+- Áreas de Chat, Imagens, Vídeos, Arquivos/PDF e Criador de sites.
+- Endpoints server-side preparados para Gemini e validação de login Google.
 
-## Publicar com backend
+## Importante: o que ainda precisa de configuração
 
-O projeto usa **Cloudflare Pages Functions**. O GitHub Pages hospeda apenas arquivos estáticos e não executa a pasta `functions/`; por isso, para ativar as APIs, conecte este repositório ao Cloudflare Pages.
+A interface não significa que todos os recursos estejam ativos. Chat e imagens dependem de uma chave Gemini e do OAuth Google configurados no Cloudflare Pages. Vídeos dependem de disponibilidade e acesso do provedor. Arquivos/PDF e Criador de sites ainda não têm backend implementado.
 
-1. No Cloudflare, crie um projeto Pages conectado a este repositório.
-2. Use a branch `main`, sem comando de build, e diretório de saída `.`.
-3. Em Settings → Environment variables, configure:
-   - `GOOGLE_CLIENT_ID` — ID do cliente OAuth Web do Google (variável pública, mas configurada no servidor).
-   - `GEMINI_API_KEY` — chave da Gemini API (marque como secret).
-   - `GEMINI_VIDEO_MODEL` — opcional; padrão `gemini-omni-1.2-flash`.
-4. No Google Cloud Console, configure a tela de consentimento OAuth e adicione o domínio publicado do Cloudflare Pages às origens JavaScript autorizadas.
-5. Faça um novo deploy após salvar as variáveis.
+O projeto usa **Cloudflare Pages Functions**. Um Worker comum criado sem configuração de assets/rotas não executa automaticamente a pasta `functions/`.
 
-**Nunca coloque `GEMINI_API_KEY` no HTML, no JavaScript do navegador, no GitHub ou em mensagens de chat.** Configure-a somente como secret no Cloudflare Pages. Não compartilhe a chave com ninguém.
+## Publicar e configurar
 
-## Observações
+1. Crie um projeto **Cloudflare Pages** conectado ao repositório `20261ctb0100001-crypto/Synex-`.
+2. Selecione a branch `main`, preset `None`, comando de build vazio e diretório de saída `.`.
+3. Em Settings → Variables and Secrets, configure:
+   - `GOOGLE_CLIENT_ID` — Client ID OAuth Web do Google.
+   - `GEMINI_API_KEY` — chave da Gemini API, sempre como **secret**.
+   - `GEMINI_VIDEO_MODEL` — opcional; o endpoint atual usa `gemini-omni-1.2-flash` como padrão.
+4. Cadastre o domínio publicado nas origens JavaScript autorizadas do OAuth Google.
+5. Salve as variáveis e faça um novo deploy.
 
-- A geração de imagem depende da disponibilidade do modelo e da cota da sua chave Gemini.
-- A geração de vídeo usa a API Interactions e pode exigir um nível de acesso/cobrança compatível. O endpoint retorna a mensagem de erro do provedor se o recurso não estiver disponível para a conta.
-- O login Google só funciona depois de configurar o OAuth Client ID e as origens autorizadas.
-- A área de arquivos e o criador de sites ainda não possuem backend.
-- Antes de ativar qualquer serviço que possa gerar cobrança, confira os limites e converse com um responsável.
+Nunca coloque a chave Gemini no HTML, JavaScript do navegador, GitHub ou mensagens. Não compartilhe tokens ou chaves.
+
+## Instalar no Android
+
+Depois que o site estiver publicado em HTTPS, abra o endereço no Chrome do Android, toque no menu ⋮ e escolha **Instalar app** ou **Adicionar à tela inicial** (o texto pode variar).
+
+## Rotas
+
+- `GET /api/config`
+- `POST /api/chat`
+- `POST /api/image`
+- `POST /api/video`
 
 ## Desenvolvimento
 
-A página inicial fica em `index.html`; as funções de API ficam em `functions/api/`; utilitários compartilhados ficam em `_shared/`.
+- Página: `index.html`
+- Manifesto PWA: `manifest.webmanifest`
+- Service worker: `sw.js`
+- Ícone: `icon.svg`
+- APIs: `functions/api/`
+- Utilitários: `_shared/api.js`
+
+Antes de ativar serviços que possam gerar cobrança, confira os limites e converse com um responsável.
