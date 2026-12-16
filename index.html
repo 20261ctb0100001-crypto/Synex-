@@ -87,7 +87,7 @@ $('#newChat').onclick=()=>{history=[];$('#messages').innerHTML='';$('#prompt').v
 async function setupGoogle(){
  try{const r=await fetch('/api/config');const d=await r.json();googleClientId=d.googleClientId||'';}catch{}
  if(!googleClientId){$('#googleBtn').innerHTML='<button class="profile" id="login">Login Google pendente</button>';$('#login').onclick=()=>notice('Configuração necessária','Adicione GOOGLE_CLIENT_ID nas variáveis de ambiente do Cloudflare Pages para ativar o login Google.');return;}
- const wait=()=>{if(!window.google?.accounts?.id){setTimeout(wait,250);return;}google.accounts.id.initialize({client_id:googleClientId,callback:response=>{googleCredential=response.credential;$('#googleBtn').innerHTML='<span class="profile">Conta Google conectada</span>';addMessage('Conta Google conectada. Agora você pode conversar e criar imagens.');}});google.accounts.id.renderButton($('#googleBtn'),{theme:'filled_black',size:'medium',shape:'pill',text:'signin_with',locale:'pt-BR'});};
+ const wait=()=>{if(!window.google?.accounts?.id){setTimeout(wait,250);return;}google.accounts.id.initialize({client_id:googleClientId,callback:response=>{googleCredential=response.credential;$('#googleBtn').innerHTML='<span class="profile">Conta Google conectada</span>';addMessage('Conta Google conectada. Agora você pode conversar e criar imagens.');}});$('#googleBtn').innerHTML='';google.accounts.id.renderButton($('#googleBtn'),{theme:'filled_black',size:'medium',shape:'pill',text:'signin_with',locale:'pt-BR'});};
  wait();
 }
 async function api(path,payload){
