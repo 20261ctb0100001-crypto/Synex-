@@ -1,46 +1,46 @@
-# Configurar a SYNEX
+# Configurar e instalar a SYNEX
 
-Esta etapa precisa ser feita no painel do provedor de hospedagem. Não envie chaves de API por mensagem.
+## 1. Hospedagem correta
 
-## 1. Publicar o projeto no Cloudflare Pages
+Este repositório usa **Cloudflare Pages Functions**. Crie um projeto Pages conectado ao GitHub; não use o fluxo de Worker comum sem configurar assets e rotas compatíveis.
 
-1. Entre no painel Cloudflare Pages.
-2. Crie um projeto conectado ao GitHub e escolha o repositório `20261ctb0100001-crypto/Synex-`.
-3. Escolha a branch `main`.
-4. Escolha preset `None`, deixe o comando de build vazio e use `.` como diretório de saída.
-5. Faça o primeiro deploy.
+1. Cloudflare → Workers & Pages → Create → Pages.
+2. Conecte o GitHub e selecione `20261ctb0100001-crypto/Synex-`.
+3. Branch: `main`.
+4. Preset: `None`.
+5. Build command: vazio.
+6. Build output directory: `.`.
+7. Faça o deploy.
 
-A pasta `functions/api` será usada pelo Cloudflare Pages para executar as rotas de backend. O GitHub Pages sozinho não executa essas funções.
+## 2. Variáveis de ambiente
 
-## 2. Configurar a chave Gemini
+Em Settings → Variables and Secrets, configure:
 
-1. Crie uma chave Gemini no Google AI Studio.
-2. No Cloudflare Pages, abra Settings → Variables and Secrets.
-3. Adicione `GEMINI_API_KEY` como secret (não como variável pública).
-4. Salve e faça um novo deploy.
+- `GEMINI_API_KEY` como secret.
+- `GOOGLE_CLIENT_ID` como variável de ambiente.
+- `GEMINI_VIDEO_MODEL` é opcional; o padrão atual é `gemini-omni-1.2-flash`.
 
-A chave fica no servidor. Não coloque a chave no `index.html`, no JavaScript do navegador ou no GitHub.
+Nunca envie chaves ou tokens por chat e nunca os coloque no código do navegador ou no GitHub.
 
-## 3. Configurar o login Google
+## 3. Login Google
 
-1. No Google Cloud Console, crie um OAuth Client ID do tipo Web application.
-2. Cadastre o domínio público do seu projeto Cloudflare Pages em Authorized JavaScript origins.
-3. No Cloudflare Pages, adicione `GOOGLE_CLIENT_ID` com o Client ID gerado.
-4. Salve e faça um novo deploy.
+Crie um OAuth Client ID do tipo Web application e adicione o domínio HTTPS do projeto em Authorized JavaScript origins. Depois configure `GOOGLE_CLIENT_ID` no Cloudflare Pages e faça novo deploy.
 
-O backend confere o token do Google antes de permitir o uso da IA.
+## 4. Instalar no Android
 
-## 4. Vídeos
+1. Abra o endereço HTTPS publicado no Chrome.
+2. Toque no menu ⋮.
+3. Escolha **Instalar app** ou **Adicionar à tela inicial**.
 
-A rota de vídeo usa a API Interactions do Gemini Omni. O acesso ao modelo e a geração podem depender de disponibilidade, limites e cobrança da conta Google. Verifique isso antes de ativar qualquer serviço pago, com ajuda de um responsável.
+A opção aparece depois que o site estiver publicado. O service worker guarda apenas os arquivos básicos da interface; as APIs continuam exigindo internet.
 
-## Rotas incluídas
+## 5. Estado das funções
 
-- `GET /api/config` — configuração pública do botão de login.
-- `POST /api/chat` — conversa com Gemini.
-- `POST /api/image` — geração de imagem.
-- `POST /api/video` — solicitação de vídeo.
+- Chat: backend preparado; requer chave Gemini e login Google.
+- Imagens: backend preparado; requer chave Gemini e login Google.
+- Vídeos: endpoint experimental; disponibilidade e acesso dependem do provedor.
+- Arquivos/PDF e Criador de sites: interface presente, backend ainda não implementado.
 
 ## Segurança
 
-Nunca compartilhe sua chave Gemini, tokens OAuth ou códigos de autenticação. Se uma chave for exposta por engano, revogue-a no provedor e gere outra.
+Não compartilhe sua chave Gemini, Client Secret, tokens OAuth ou códigos de autenticação. Se uma chave for exposta, revogue-a no provedor e gere outra. Verifique limites e possíveis custos com um responsável antes de ativar serviços pagos.
