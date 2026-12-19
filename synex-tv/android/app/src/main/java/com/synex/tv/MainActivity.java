@@ -9,14 +9,11 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.TextView;
-import android.widget.LinearLayout;
-import android.view.Gravity;
 import android.graphics.Color;
-import android.view.ViewGroup;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private BridgeServer bridge;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,10 +39,22 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+        try {
+            bridge = new BridgeServer(this);
+            bridge.start();
+            webView.loadUrl("http://127.0.0.1:8787/");
+        } catch (Exception e) {
+            webView.loadData("<html><body style='background:#000;color:white;font:16px sans-serif;padding:24px'>Não foi possível iniciar o serviço interno da SYNEX TV. Reinicie o aplicativo.</body></html>", "text/html", "UTF-8");
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 41);
         }
-        webView.loadUrl("http://127.0.0.1:8787/");
+    }
+
+    @Override public void onDestroy() {
+        if (bridge != null) bridge.stop();
+        if (webView != null) webView.destroy();
+        super.onDestroy();
     }
 
     @Override public void onBackPressed() {
