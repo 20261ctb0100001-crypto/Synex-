@@ -145,12 +145,12 @@ function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\
 function interpret(raw){const s=normalize(raw);const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
 if((s.includes('youtube')||s.includes('video'))&&/(ultimo|mais recente|mais novo|video mais novo)/.test(s)){
 let query=normalize(raw)
-.replace(/\b(?:por favor|synex|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|reproduza|reproduzir)\b/g,' ')
+.replace(/\b(?:por favor|synex|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|reproduza|reproduzir|toque|toca|tocar|execute|executa)\b/g,' ')
 .replace(/\b(?:no|na|do|da)\s+youtube\b/g,' ')
 .replace(/\byoutube\b/g,' ')
 .replace(/\b(?:o|a)?\s*(?:ultimo|mais recente|mais novo)\s+video(?:\s+(?:dele|dela|do canal))?\b/g,' ')
-.replace(/\b(?:o|a|video|videos|e|dele|dela|canal)\b/g,' ')
-.replace(/\s+/g,' ').trim();
+.replace(/\b(?:o|a|no|na|do|da|video|videos|e|dele|dela|canal)\b/g,' ')
+.replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
 if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: último vídeo do Felipe Neto.'};
 return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
 }
