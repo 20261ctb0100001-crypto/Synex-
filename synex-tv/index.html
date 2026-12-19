@@ -153,16 +153,27 @@ if(s.includes('voltar'))return {action:'back',reply:'Voltando.'};
 if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Abrindo a tela inicial.'};
 if(s.includes('deslig'))return {action:'power_off',reply:'Desligando a TV.'};
 return {action:'unknown',reply:'Ainda não reconheci. Tente: abrir Netflix, pesquisar Minecraft no YouTube ou aumentar o volume.'}}
-async function sendCommand(command, app=null, query=null){status.textContent='Entendendo seu pedido…';const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:interpret(command);heard.textContent='Você: '+(app?app:command);
+async function sendCommand(command, app=null, query=null, quiet=false){status.textContent='Entendendo seu pedido…';const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:interpret(command);heard.textContent='Você: '+(app?app:command);
 if(info.action==='unknown'){status.textContent=info.reply;speak(info.reply);return;}
 try{const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null})});
-const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){status.textContent=info.reply||data.message||'Comando enviado à TV.';speak(info.reply||data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';speak('Ainda não estou conectada à televisão.');}
-}catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';speak('Não consegui enviar o comando. Confira a conexão com a televisão.');}}
+const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){status.textContent=info.reply||data.message||'Comando enviado à TV.';if(!quiet)speak(info.reply||data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';if(!quiet)speak('Ainda não estou conectada à televisão.');}
+}catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';if(!quiet)speak('Não consegui enviar o comando. Confira a conexão com a televisão.');}}
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
 recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
 $('mic').addEventListener('click',startVoice);$('dockMic').addEventListener('click',startVoice);$('dockPair').addEventListener('click',()=>{$('connectCard').scrollIntoView({behavior:'smooth',block:'start'});});$('dockAbout').addEventListener('click',()=>{$('connectInfo').scrollIntoView({behavior:'smooth',block:'center'});});
-document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(!button)return;event.preventDefault();const command=button.dataset.command;if(!command)return;if(command==='ai'){startVoice();return;}button.disabled=true;status.classList.add('active');status.textContent='Enviando comando: '+(button.dataset.app||command)+'…';sendCommand(command,button.dataset.app||null).catch(e=>{status.textContent=e.message||'Falha no comando.';}).finally(()=>{button.disabled=false;});});
+let volumeHoldTimer=null, volumeHoldCommand=null, suppressVolumeClickUntil=0;
+function stopVolumeHold(){if(volumeHoldTimer){clearInterval(volumeHoldTimer);volumeHoldTimer=null;}volumeHoldCommand=null;}
+document.querySelectorAll('button[data-command="volume_up"],button[data-command="volume_down"]').forEach(button=>{
+ button.addEventListener('pointerdown',event=>{
+  event.preventDefault();stopVolumeHold();volumeHoldCommand=button.dataset.command;suppressVolumeClickUntil=Date.now()+700;
+  status.classList.add('active');status.textContent=volumeHoldCommand==='volume_up'?'Aumentando volume…':'Diminuindo volume…';
+  sendCommand(volumeHoldCommand,null,null,true);
+  volumeHoldTimer=setInterval(()=>{if(volumeHoldCommand)sendCommand(volumeHoldCommand,null,null,true);},260);
+ });
+});
+['pointerup','pointercancel','pointerleave','blur'].forEach(name=>window.addEventListener(name,stopVolumeHold));
+document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(!button)return;event.preventDefault();const command=button.dataset.command;if(!command)return;if(command==='volume_up'||command==='volume_down'){if(Date.now()<suppressVolumeClickUntil)return;}if(command==='ai'){startVoice();return;}button.disabled=true;status.classList.add('active');status.textContent='Enviando comando: '+(button.dataset.app||command)+'…';sendCommand(command,button.dataset.app||null).catch(e=>{status.textContent=e.message||'Falha no comando.';}).finally(()=>{button.disabled=false;});});
 const SAVED_TV_KEY='synex-tv-saved-connection-v1';
 function saveTVDetails(){try{localStorage.setItem(SAVED_TV_KEY,JSON.stringify({ip:$('tvIp').value.trim(),brand:$('tvBrand').value}));}catch{}}
 function restoreTVDetails(){try{const saved=JSON.parse(localStorage.getItem(SAVED_TV_KEY)||'null');if(saved){if(saved.ip)$('tvIp').value=saved.ip;if(['auto','lg','samsung'].includes(saved.brand))$('tvBrand').value=saved.brand;return saved;}}catch{}return null;}
