@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
             webView.loadDataWithBaseURL("http://127.0.0.1:8787/", html, "text/html", "UTF-8", null);
         } catch (Exception e) {
             String msg = e.getMessage() == null ? "Erro desconhecido" : e.getMessage();
-            webView.loadData("<html><body style='background:#000;color:white;font:16px sans-serif;padding:24px'><h2>SYNEX TV</h2><p>Não foi possível iniciar o serviço interno.</p><p>" + msg + "</p></body></html>", "text/html", "UTF-8", null);
+            webView.loadData("<html><body style='background:#000;color:white;font:16px sans-serif;padding:24px'><h2>SYNEX TV</h2><p>Não foi possível iniciar o serviço interno.</p><p>" + msg + "</p></body></html>", "text/html", "UTF-8");
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 41);
