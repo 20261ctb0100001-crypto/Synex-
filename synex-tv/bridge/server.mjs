@@ -7,7 +7,7 @@ import WebSocket from "ws";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, "..");
 const PORT = Number(process.env.PORT || 8787);
-let tvSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0;
+let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0;
 
 const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE" };
 const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER" };
@@ -24,28 +24,74 @@ function sendLG(uri, payload = {}) {
   if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("TV não conectada.");
   tvSocket.send(JSON.stringify({ id:String(++lgRequestId), type:"request", uri, payload }));
 }
+function closeLGSockets() {
+  for (const socket of [pointerSocket, tvSocket]) { try { socket?.close(); } catch {} }
+  pointerSocket = null; tvSocket = null;
+}
+function lgRequest(uri, payload = {}, timeoutMs = 7000) {
+  return new Promise((resolve, reject) => {
+    if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) return reject(new Error("Conexão SSAP da LG indisponível."));
+    const id = "synex_" + (++lgRequestId);
+    const timer = setTimeout(() => { pendingLG.delete(id); reject(new Error("A LG não respondeu ao comando: " + uri)); }, timeoutMs);
+    pendingLG.set(id, { resolve, reject, timer });
+    tvSocket.send(JSON.stringify({ id, type:"request", uri, payload }));
+  });
+}
+const pendingLG = new Map();
+function openLGPointer(socketPath, ip, secure) {
+  return new Promise((resolve, reject) => {
+    const url = /^wss?:\\/\\//i.test(socketPath) ? socketPath : (secure ? `wss://${ip}:3001` : `ws://${ip}:3000`) + socketPath;
+    const options = secure ? { rejectUnauthorized:false, handshakeTimeout:7000 } : { handshakeTimeout:7000 };
+    const ws = new WebSocket(url, options);
+    const timer = setTimeout(() => { ws.terminate(); reject(new Error("Tempo esgotado ao abrir o canal de botões LG.")); }, 8000);
+    ws.once("open", () => { clearTimeout(timer); pointerSocket = ws; resolve(); });
+    ws.once("error", err => { clearTimeout(timer); reject(err); });
+    ws.on("close", () => { if (pointerSocket === ws) pointerSocket = null; });
+  });
+}
 function lgRegister(ip, secure = false) {
   const url = secure ? `wss://${ip}:3001` : `ws://${ip}:3000`;
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url, secure ? { rejectUnauthorized:false, handshakeTimeout:7000 } : { handshakeTimeout:7000 });
-    let settled = false;
-    const timer = setTimeout(() => { if (!settled) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado no pareamento LG.")); } }, 9000);
+    let settled = false, registered = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado no pareamento LG.")); } }, 12000);
     ws.on("open", () => {
-      const permissions = ["CONTROL_AUDIO","CONTROL_POWER","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","READ_RUNNING_APPS","LAUNCH"];
-      const manifest = { manifestVersion:1, appVersion:"1.1", signed:{ created:"20240101", appId:"com.synex.tv", vendorId:"synex", localizedAppNames:{ "":"SYNEX TV" }, localizedVendorNames:{ "":"SYNEX" }, permissions, serial:"SYNEX-TV-LOCAL" }, permissions };
-      ws.send(JSON.stringify({ type:"register", payload:{ pairingType:"PROMPT", manifest } }));
+      const permissions = ["LAUNCH","LAUNCH_WEBAPP","CONTROL_AUDIO","CONTROL_POWER","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","READ_RUNNING_APPS"];
+      const payload = { forcePairing:false, pairingType:"PROMPT", manifest:{ manifestVersion:1, appVersion:"1.1", permissions } };
+      ws.send(JSON.stringify({ type:"register", id:"register_0", payload }));
     });
-    ws.on("message", raw => {
+    ws.on("message", async raw => {
       let msg; try { msg = JSON.parse(raw.toString()); } catch { return; }
-      if (msg.type === "registered") {
-        settled = true; clearTimeout(timer); tvSocket = ws; tvBrand = "lg"; tvState = "connected";
-        resolve({ connected:true, brand:"lg", message:"Pedido de pareamento LG enviado. Se a TV pedir autorização, selecione Permitir." });
-      } else if (msg.type === "error" && !settled) {
-        settled = true; clearTimeout(timer); reject(new Error("A TV LG recusou o pareamento."));
+      if (msg.type === "registered" && !registered) {
+        registered = true; tvSocket = ws; tvBrand = "lg"; tvState = "connected";
+        try {
+          const response = await lgRequest("ssap://com.webos.service.networkinput/getPointerInputSocket");
+          const socketPath = response?.payload?.socketPath;
+          if (!socketPath) throw new Error("A LG não forneceu o canal de controle remoto.");
+          await openLGPointer(socketPath, ip, secure);
+          settled = true; clearTimeout(timer);
+          resolve({ connected:true, brand:"lg", message:"LG pareada e canal de botões aberto." });
+        } catch (err) {
+          settled = true; clearTimeout(timer); tvState = "disconnected";
+          try { ws.close(); } catch {}
+          reject(new Error("Pareou, mas não abriu o canal de controle da LG: " + err.message));
+        }
+        return;
+      }
+      if ((msg.type === "response" || msg.type === "error") && msg.id && pendingLG.has(msg.id)) {
+        const pending = pendingLG.get(msg.id); pendingLG.delete(msg.id); clearTimeout(pending.timer);
+        if (msg.type === "error" || msg.error) pending.reject(new Error(msg.error || msg.payload?.message || "A LG recusou a solicitação SSAP."));
+        else pending.resolve(msg);
+      }
+      if (msg.type === "error" && !registered && !settled) {
+        settled = true; clearTimeout(timer); reject(new Error(msg.error || "A TV LG recusou o pareamento."));
       }
     });
     ws.on("error", err => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } });
-    ws.on("close", () => { if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; } });
+    ws.on("close", () => {
+      if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; }
+      if (pointerSocket) { try { pointerSocket.close(); } catch {} pointerSocket = null; }
+    });
   });
 }
 function connectSamsung(ip) {
@@ -63,7 +109,7 @@ function connectSamsung(ip) {
 }
 async function connectTV(ip, requestedBrand = "auto") {
   if (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(ip) || ip.split(".").some(n => Number(n) > 255)) throw new Error("Informe um endereço IPv4 válido da TV.");
-  if (tvSocket) { try { tvSocket.close(); } catch {} tvSocket = null; }
+  closeLGSockets();
   tvIp = ip; tvState = "connecting"; tvBrand = null;
   const brand = ["auto","lg","samsung"].includes(requestedBrand) ? requestedBrand : "auto";
   if (brand === "samsung") return connectSamsung(ip);
@@ -95,7 +141,7 @@ function sendCommand(command, app) {
     if (command === "volume_up") return sendLG("ssap://audio/volumeUp");
     if (command === "volume_down") return sendLG("ssap://audio/volumeDown");
     if (command === "play_pause") return sendLG("ssap://media.controls/togglePlay");
-    if (lgButtons[command]) return sendLG("ssap://com.webos.service.networkinput/sendButton", { button:lgButtons[command] });
+    if (lgButtons[command]) { if (!pointerSocket || pointerSocket.readyState !== WebSocket.OPEN) throw new Error("Canal de botões da LG não está conectado. Faça o pareamento novamente."); pointerSocket.send("type:button\\nname:" + lgButtons[command] + "\\n\\n"); return; }
     throw new Error("Comando não reconhecido.");
   }
   throw new Error("Marca da TV não identificada.");
