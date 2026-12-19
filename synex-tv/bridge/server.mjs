@@ -53,11 +53,11 @@ function connectSamsung(ip) {
   const url = `wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encodeURIComponent(name)}`;
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url, { rejectUnauthorized:false, handshakeTimeout:7000 });
-    const timer = setTimeout(() => { if (ws.readyState !== WebSocket.OPEN) { ws.terminate(); reject(new Error("Tempo esgotado na conexão Samsung.")); } }, 8000);
-    ws.on("open", () => { clearTimeout(timer); tvSocket = ws; tvBrand = "samsung"; tvState = "connected"; resolve({ connected:true, brand:"samsung", message:"Pedido enviado. Se a Samsung mostrar autorização, selecione Permitir." }); });
+    let settled = false;\n    const timer = setTimeout(() => { if (!settled && ws.readyState !== WebSocket.OPEN) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado na conexão Samsung.")); } }, 8000);
+    ws.on("open", () => { if (settled) return; settled = true; clearTimeout(timer); tvSocket = ws; tvBrand = "samsung"; tvState = "connected"; resolve({ connected:true, brand:"samsung", message:"Conexão WebSocket aberta. Se a Samsung pedir autorização, selecione Permitir." }); });
     ws.on("message", raw => { if (raw.toString().includes("ms.channel.unauthorized")) tvState = "authorization_required"; });
     ws.on("close", () => { if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; } });
-    ws.on("error", err => { clearTimeout(timer); reject(err); });
+    ws.on("error", err => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } });
   });
 }
 async function connectTV(ip, requestedBrand = "auto") {
@@ -127,4 +127,4 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type":types[ext] || "application/octet-stream" }); res.end(content);
   });
 });
-server.listen(PORT, "0.0.0.0", () => console.log(`SYNEX TV bridge em http://localhost:${PORT}`));
+server.listen(PORT, "127.0.0.1", () => console.log(`SYNEX TV bridge em http://localhost:${PORT}`));
