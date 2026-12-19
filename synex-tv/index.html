@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090810"><meta name="description" content="Controle inteligente de voz para Samsung Smart TV">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<title>SYNEX TV</title>
+<style>
+:root{color-scheme:dark;--bg:#090810;--panel:#151321;--muted:#a7a1b8;--purple:#9565ff;--line:#302941}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#322052 0,transparent 48%),var(--bg);color:#f8f5ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:560px;margin:auto;padding:24px 18px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 26px}.brand{font-weight:850;letter-spacing:2px;font-size:22px}.brand span{color:#b99aff}.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:7px 10px}
+h1{font-size:28px;margin:0 0 7px}.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 22px}
+.card{background:linear-gradient(145deg,#1b1729,#11101a);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0}
+.voice{text-align:center;padding:26px 18px}.mic{width:94px;height:94px;border-radius:50%;border:1px solid #b69aff;background:radial-gradient(circle,#53318a,#24173b);color:white;font-size:34px;box-shadow:0 0 38px #8855ff55;cursor:pointer}.mic:disabled{opacity:.55}.voice h2{font-size:19px;margin:16px 0 5px}.status{font-size:13px;color:#c7b9e6;min-height:20px}.heard{color:#fff;font-size:14px;margin-top:12px;min-height:20px}
+.section-title{font-weight:700;margin:0 0 13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.btn{border:1px solid var(--line);background:#201b2d;color:#fff;border-radius:15px;padding:14px 8px;min-height:74px;font:inherit;cursor:pointer}.btn b{display:block;font-size:13px;margin-top:7px}.btn:active,.mic:active{transform:scale(.98)}.wide{width:100%;margin-top:10px}.row{display:flex;gap:9px}.row .btn{flex:1}.input{width:100%;background:#0e0c15;border:1px solid var(--line);border-radius:12px;padding:13px;color:white;font:inherit}.hint{font-size:12px;line-height:1.5;color:var(--muted)}.notice{border-left:3px solid var(--purple);padding:10px 12px;background:#1a1526;border-radius:8px;color:#d8c9f5;font-size:13px;line-height:1.5}.danger{color:#ffc6a8}.footer{text-align:center;color:#706a7d;font-size:11px;margin-top:24px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">SYNEX <span>TV</span></div><div class="pill" id="connection">TV não conectada</div></header>
+<h1>Seu controle inteligente.</h1><p class="sub">Controle sua Samsung Smart TV e dê comandos em português usando sua voz.</p>
+<section class="card voice">
+<button class="mic" id="mic" aria-label="Falar comando">🎙</button>
+<h2>Toque e fale com SYNEX</h2><div class="status" id="voiceStatus">Toque no microfone para começar</div><div class="heard" id="heard">Ex.: “Abra a Netflix”</div>
+</section>
+<section class="card"><p class="section-title">Controle remoto</p>
+<div class="grid">
+<button class="btn" data-command="power">⏻<b>Ligar / desligar</b></button>
+<button class="btn" data-command="volume_down">🔉<b>Volume −</b></button>
+<button class="btn" data-command="volume_up">🔊<b>Volume +</b></button>
+<button class="btn" data-command="back">↩<b>Voltar</b></button>
+<button class="btn" data-command="home">⌂<b>Início</b></button>
+<button class="btn" data-command="play_pause">▶<b>Play / pause</b></button>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn" data-command="up">↑<b>Cima</b></button><button class="btn" data-command="down">↓<b>Baixo</b></button><button class="btn" data-command="left">←<b>Esquerda</b></button><button class="btn" data-command="right">→<b>Direita</b></button><button class="btn" data-command="enter">✓<b>OK</b></button></div>
+</section>
+<section class="card"><p class="section-title">Conectar à Samsung</p><label class="hint" for="tvIp">Endereço IP da TV (opcional)</label><input class="input" id="tvIp" placeholder="Ex.: 192.168.1.35" inputmode="decimal" style="margin:8px 0 10px"><button class="btn wide" id="connect">Verificar conexão</button><p class="hint" id="connectInfo">O controle precisa de uma ponte local segura ou integração SmartThings autorizada. Digitar o IP sozinho não conecta a TV.</p></section>
+<section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Entre no YouTube” · “Aumente o volume” · “Pause” · “Volte” · “Vá para a tela inicial”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
+<div class="footer">SYNEX TV · Protótipo inicial · Nenhum comando é enviado sem conexão confirmada.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), status=$('voiceStatus'), heard=$('heard');
+let recognition=null, listening=false;
+function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';speechSynthesis.speak(u)}
+function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+function interpret(raw){const s=normalize(raw);
+if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Entendi. Para abrir a Netflix, preciso que a TV esteja conectada ao controle.'};
+if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Entendi. Para abrir o YouTube, preciso conectar à TV.'};
+if(s.includes('aument')&&s.includes('volume'))return {action:'volume_up',reply:'Comando de aumentar o volume reconhecido.'};
+if((s.includes('diminu')||s.includes('baix'))&&s.includes('volume'))return {action:'volume_down',reply:'Comando de diminuir o volume reconhecido.'};
+if(s.includes('pause')||s.includes('pausa'))return {action:'play_pause',reply:'Comando de pausa reconhecido.'};
+if(s.includes('voltar'))return {action:'back',reply:'Comando voltar reconhecido.'};
+if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Comando para abrir a tela inicial reconhecido.'};
+if(s.includes('deslig'))return {action:'power_off',reply:'Comando para desligar reconhecido.'};
+return {action:'unknown',reply:'Ainda não reconheci esse comando. Tente dizer abrir Netflix, aumentar volume ou pausar.'}}
+async function sendCommand(command){status.textContent='Comando reconhecido. Aguardando conexão real com a TV…';const info=interpret(command);heard.textContent='Você: '+command;
+try{const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,ip:$('tvIp').value.trim()||null})});
+if(!response.ok)throw new Error('Ponte de TV não configurada');const data=await response.json();if(data.connected&&data.success){status.textContent=data.message||'Comando executado na TV.';speak(data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';speak('Ainda não estou conectada à televisão.');}
+}catch(e){status.textContent='Comando entendido, mas a conexão real ainda não foi configurada.';speak('Entendi o comando. Ainda preciso da conexão com sua televisão para executar.');}}
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
+recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
+recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
+$('mic').addEventListener('click',startVoice);
+document.querySelectorAll('[data-command]').forEach(b=>b.addEventListener('click',()=>sendCommand(b.dataset.command)));
+$('connect').addEventListener('click',()=>{const ip=$('tvIp').value.trim();$('connectInfo').textContent=ip?'IP anotado: '+ip+'. Ainda falta configurar a ponte segura de comunicação com a Samsung.':'Informe o IP da TV se quiser guardá-lo para a próxima etapa.';});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
