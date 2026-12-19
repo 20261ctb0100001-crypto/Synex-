@@ -161,7 +161,7 @@ const server = http.createServer((req, res) => {
           const result = await connectTV(String(data.ip || "").trim(), String(data.brand || "auto").toLowerCase());
           return json(res, 200, { ...result, state:tvState });
         }
-        sendCommand(String(data.command || ""), data.app);
+        sendCommand(String(data.command || ""), data.app, data.query);
         return json(res, 200, { connected:true, success:true, brand:tvBrand, message:"Comando enviado à TV." });
       } catch (err) { return json(res, 400, { connected:tvState === "connected", success:false, message:err.message }); }
     });
