@@ -9,7 +9,10 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.graphics.Color;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -24,8 +27,18 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setAllowFileAccess(true);
         webView.setBackgroundColor(Color.BLACK);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    String msg = error == null ? "Falha ao carregar a tela." : error.getDescription().toString();
+                    view.loadDataWithBaseURL("http://127.0.0.1:8787/",
+                        "<html><body style='background:#000;color:#fff;font:16px sans-serif;padding:24px'><h2>SYNEX TV</h2><p>Não foi possível abrir a interface.</p><p style='color:#aaa'>" + msg + "</p><p>Feche e abra o aplicativo novamente.</p></body></html>",
+                        "text/html", "UTF-8", null);
+                }
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
@@ -42,9 +55,18 @@ public class MainActivity extends Activity {
         try {
             bridge = new BridgeServer(this);
             bridge.start();
-            webView.loadUrl("http://127.0.0.1:8787/");
+            // Load the bundled interface directly; API calls still use the embedded local server.
+            InputStream in = getAssets().open("index.html");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            in.close();
+            String html = new String(out.toByteArray(), "UTF-8");
+            webView.loadDataWithBaseURL("http://127.0.0.1:8787/", html, "text/html", "UTF-8", null);
         } catch (Exception e) {
-            webView.loadData("<html><body style='background:#000;color:white;font:16px sans-serif;padding:24px'>Não foi possível iniciar o serviço interno da SYNEX TV. Reinicie o aplicativo.</body></html>", "text/html", "UTF-8");
+            String msg = e.getMessage() == null ? "Erro desconhecido" : e.getMessage();
+            webView.loadData("<html><body style='background:#000;color:white;font:16px sans-serif;padding:24px'><h2>SYNEX TV</h2><p>Não foi possível iniciar o serviço interno.</p><p>" + msg + "</p></body></html>", "text/html", "UTF-8", null);
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 41);
