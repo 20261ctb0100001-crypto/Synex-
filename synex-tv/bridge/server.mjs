@@ -7,7 +7,7 @@ import WebSocket from "ws";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, "..");
 const PORT = Number(process.env.PORT || 8787);
-let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0;
+let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0, volumeRepeatTimer = null, volumeRepeatCommand = null;
 
 const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
 const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER", input:"INPUT", guide:"GUIDE", list:"LIST", settings:"SETTINGS", channel_up:"CHANNELUP", channel_down:"CHANNELDOWN", mute:"MUTE", info:"INFO" };
@@ -152,6 +152,38 @@ function sendCommand(command, app, query) {
 const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") return json(res, 204, {});
   if (req.url === "/api/status") return json(res, 200, { state:tvState, ip:tvIp, brand:tvBrand });
+  if (req.method === "POST" && (req.url === "/api/tv/volume/start" || req.url === "/api/tv/volume/stop")) {
+    let body = ""; req.on("data", chunk => body += chunk);
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        const command = String(data.command || "");
+        if (!["volume_up", "volume_down"].includes(command)) throw new Error("Comando de volume inválido.");
+        if (req.url.endsWith("/stop")) {
+          if (volumeRepeatTimer) clearInterval(volumeRepeatTimer);
+          volumeRepeatTimer = null; volumeRepeatCommand = null;
+          return json(res, 200, { success:true, stopped:true });
+        }
+        if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de ajustar o volume.");
+        if (volumeRepeatTimer) clearInterval(volumeRepeatTimer);
+        volumeRepeatCommand = command;
+        const repeat = () => {
+          if (volumeRepeatCommand !== command || !tvSocket || tvSocket.readyState !== WebSocket.OPEN) {
+            if (volumeRepeatTimer) clearInterval(volumeRepeatTimer);
+            volumeRepeatTimer = null; volumeRepeatCommand = null; return;
+          }
+          try { sendCommand(command, null, null); } catch {
+            if (volumeRepeatTimer) clearInterval(volumeRepeatTimer);
+            volumeRepeatTimer = null; volumeRepeatCommand = null;
+          }
+        };
+        repeat();
+        volumeRepeatTimer = setInterval(repeat, 180);
+        return json(res, 200, { success:true, repeating:true, command });
+      } catch (err) { return json(res, 400, { success:false, message:err.message }); }
+    });
+    return;
+  }
   if (req.method === "POST" && (req.url === "/api/tv/connect" || req.url === "/api/tv/command")) {
     let body = ""; req.on("data", chunk => body += chunk);
     req.on("end", async () => {
