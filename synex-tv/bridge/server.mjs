@@ -149,9 +149,48 @@ function sendCommand(command, app, query) {
   throw new Error("Marca da TV não identificada.");
 }
 
+async function findLatestYouTubeVideo(query) {
+  const cleanQuery = String(query || "").trim().slice(0, 120);
+  if (!cleanQuery) throw new Error("Informe o nome do canal ou criador.");
+  const searchUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(cleanQuery) + "&sp=CAASAhAB";
+  const response = await fetch(searchUrl, {
+    headers: {
+      "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
+      "Accept-Language":"pt-BR,pt;q=0.9,en;q=0.8"
+    },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error("O YouTube não respondeu à pesquisa agora.");
+  const page = await response.text();
+  const match = /"videoRenderer":\\{"videoId":"([A-Za-z0-9_-]{11})"/.exec(page);
+  if (!match) throw new Error("Não encontrei vídeos recentes para essa pesquisa. Tente falar o nome do canal.");
+  const snippet = page.slice(match.index, match.index + 12000);
+  const titleMatch = /"title":\\{"runs":\\[\\{"text":"((?:\\\\.|[^"\\\\])*)"/.exec(snippet);
+  let title = "vídeo encontrado";
+  if (titleMatch) { try { title = JSON.parse('"' + titleMatch[1] + '"'); } catch {} }
+  return { videoId:match[1], title };
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") return json(res, 204, {});
   if (req.url === "/api/status") return json(res, 200, { state:tvState, ip:tvIp, brand:tvBrand });
+  if (req.method === "POST" && req.url === "/api/tv/youtube/latest") {
+    let body = ""; req.on("data", chunk => body += chunk);
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de pedir um vídeo.");
+        if (tvBrand !== "lg") throw new Error("A reprodução automática do vídeo mais recente está disponível nesta versão para TVs LG. Na Samsung, a SYNEX ainda só abre o YouTube.");
+        const video = await findLatestYouTubeVideo(data.query);
+        await lgRequest("ssap://system.launcher/launch", {
+          id:"youtube.leanback.v4",
+          params:{ contentTarget:"https://www.youtube.com/watch?v=" + video.videoId }
+        }, 10000);
+        return json(res, 200, { connected:true, success:true, brand:tvBrand, videoId:video.videoId, title:video.title, message:"Encontrei " + video.title + ". Enviando para reprodução." });
+      } catch (err) { return json(res, 400, { connected:tvState === "connected", success:false, message:err.message || "Não consegui encontrar o vídeo." }); }
+    });
+    return;
+  }
   if (req.method === "POST" && (req.url === "/api/tv/volume/start" || req.url === "/api/tv/volume/stop")) {
     let body = ""; req.on("data", chunk => body += chunk);
     req.on("end", () => {
