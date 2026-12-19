@@ -145,16 +145,16 @@ function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\
 function interpret(raw){const s=normalize(raw);const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
 if((s.includes('youtube')||s.includes('video'))&&/(ultimo|mais recente|mais novo|video mais novo)/.test(s)){
 let query=normalize(raw)
-.replace(/\\b(?:por favor|synex|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|reproduza|reproduzir)\\b/g,' ')
-.replace(/\\b(?:no|na|do|da)\\s+youtube\\b/g,' ')
-.replace(/\\byoutube\\b/g,' ')
-.replace(/\\b(?:o|a)?\\s*(?:ultimo|mais recente|mais novo)\\s+video(?:\\s+(?:dele|dela|do canal))?\\b/g,' ')
-.replace(/\\b(?:video|videos|e|dele|dela|canal)\\b/g,' ')
-.replace(/\\s+/g,' ').trim();
+.replace(/\b(?:por favor|synex|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|reproduza|reproduzir)\b/g,' ')
+.replace(/\b(?:no|na|do|da)\s+youtube\b/g,' ')
+.replace(/\byoutube\b/g,' ')
+.replace(/\b(?:o|a)?\s*(?:ultimo|mais recente|mais novo)\s+video(?:\s+(?:dele|dela|do canal))?\b/g,' ')
+.replace(/\b(?:video|videos|e|dele|dela|canal)\b/g,' ')
+.replace(/\s+/g,' ').trim();
 if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: último vídeo do Felipe Neto.'};
 return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
 }
-if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/^(?:por favor\\s*)?(?:abra|abre|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\\s+/i,'').replace(/\\b(?:no|na|do|da)\\s+youtube\\b/ig,'').replace(/\\byoutube\\b/ig,'').replace(/\\b(?:vídeos?|videos?|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|e)\\b/ig,'').replace(/^de\\s+/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
+if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/^(?:por favor\s*)?(?:abra|abre|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\s+/i,'').replace(/\b(?:no|na|do|da)\s+youtube\b/ig,'').replace(/\byoutube\b/ig,'').replace(/\b(?:vídeos?|videos?|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|e)\b/ig,'').replace(/^de\s+/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
 if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Vou abrir a Netflix. Para escolher uma série específica, por enquanto use a busca dentro do aplicativo.'};
 if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Vou abrir o YouTube.'};
 const targetMatch=s.match(/(?:volume\s*(?:para|em)|(?:coloque|deixe|ajuste|mude)\s+(?:o\s+)?volume\s+(?:para|em))\s*(\d{1,3})/);
