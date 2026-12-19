@@ -40,7 +40,7 @@ function lgRequest(uri, payload = {}, timeoutMs = 7000) {
 const pendingLG = new Map();
 function openLGPointer(socketPath, ip, secure) {
   return new Promise((resolve, reject) => {
-    const url = /^wss?:\\/\\//i.test(socketPath) ? socketPath : (secure ? `wss://${ip}:3001` : `ws://${ip}:3000`) + socketPath;
+    const url = /^wss?:\/\//i.test(socketPath) ? socketPath : (secure ? `wss://${ip}:3001` : `ws://${ip}:3000`) + socketPath;
     const options = secure ? { rejectUnauthorized:false, handshakeTimeout:7000 } : { handshakeTimeout:7000 };
     const ws = new WebSocket(url, options);
     const timer = setTimeout(() => { ws.terminate(); reject(new Error("Tempo esgotado ao abrir o canal de botões LG.")); }, 8000);
@@ -141,7 +141,7 @@ function sendCommand(command, app) {
     if (command === "volume_up") return sendLG("ssap://audio/volumeUp");
     if (command === "volume_down") return sendLG("ssap://audio/volumeDown");
     if (command === "play_pause") return sendLG("ssap://media.controls/togglePlay");
-    if (lgButtons[command]) { if (!pointerSocket || pointerSocket.readyState !== WebSocket.OPEN) throw new Error("Canal de botões da LG não está conectado. Faça o pareamento novamente."); pointerSocket.send("type:button\\nname:" + lgButtons[command] + "\\n\\n"); return; }
+    if (lgButtons[command]) { if (!pointerSocket || pointerSocket.readyState !== WebSocket.OPEN) throw new Error("Canal de botões da LG não está conectado. Faça o pareamento novamente."); pointerSocket.send("type:button\nname:" + lgButtons[command] + "\n\n"); return; }
     throw new Error("Comando não reconhecido.");
   }
   throw new Error("Marca da TV não identificada.");
