@@ -162,17 +162,26 @@ function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechReco
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
 recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
 $('mic').addEventListener('click',startVoice);$('dockMic').addEventListener('click',startVoice);$('dockPair').addEventListener('click',()=>{$('connectCard').scrollIntoView({behavior:'smooth',block:'start'});});$('dockAbout').addEventListener('click',()=>{$('connectInfo').scrollIntoView({behavior:'smooth',block:'center'});});
-let volumeHoldTimer=null, volumeHoldCommand=null, suppressVolumeClickUntil=0;
-function stopVolumeHold(){if(volumeHoldTimer){clearInterval(volumeHoldTimer);volumeHoldTimer=null;}volumeHoldCommand=null;}
+let volumeHoldCommand=null, suppressVolumeClickUntil=0;
+async function volumeHoldRequest(action,command){
+ try{await fetch('/api/tv/volume/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command})});}
+ catch(e){status.textContent='Falha no controle contínuo de volume.';}
+}
+function stopVolumeHold(){if(!volumeHoldCommand)return;const command=volumeHoldCommand;volumeHoldCommand=null;volumeHoldRequest('stop',command);}
 document.querySelectorAll('button[data-command="volume_up"],button[data-command="volume_down"]').forEach(button=>{
  button.addEventListener('pointerdown',event=>{
-  event.preventDefault();stopVolumeHold();volumeHoldCommand=button.dataset.command;suppressVolumeClickUntil=Date.now()+700;
+  event.preventDefault();if(volumeHoldCommand)stopVolumeHold();
+  volumeHoldCommand=button.dataset.command;suppressVolumeClickUntil=Date.now()+1000;
+  try{button.setPointerCapture(event.pointerId);}catch{}
   status.classList.add('active');status.textContent=volumeHoldCommand==='volume_up'?'Aumentando volume…':'Diminuindo volume…';
-  sendCommand(volumeHoldCommand,null,null,true);
-  volumeHoldTimer=setInterval(()=>{if(volumeHoldCommand)sendCommand(volumeHoldCommand,null,null,true);},260);
+  volumeHoldRequest('start',volumeHoldCommand);
  });
+ button.addEventListener('pointerup',stopVolumeHold);
+ button.addEventListener('pointercancel',stopVolumeHold);
+ button.addEventListener('lostpointercapture',stopVolumeHold);
 });
-['pointerup','pointercancel','pointerleave','blur'].forEach(name=>window.addEventListener(name,stopVolumeHold));
+window.addEventListener('blur',stopVolumeHold);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVolumeHold();});
 document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(!button)return;event.preventDefault();const command=button.dataset.command;if(!command)return;if(command==='volume_up'||command==='volume_down'){if(Date.now()<suppressVolumeClickUntil)return;}if(command==='ai'){startVoice();return;}button.disabled=true;status.classList.add('active');status.textContent='Enviando comando: '+(button.dataset.app||command)+'…';sendCommand(command,button.dataset.app||null).catch(e=>{status.textContent=e.message||'Falha no comando.';}).finally(()=>{button.disabled=false;});});
 const SAVED_TV_KEY='synex-tv-saved-connection-v1';
 function saveTVDetails(){try{localStorage.setItem(SAVED_TV_KEY,JSON.stringify({ip:$('tvIp').value.trim(),brand:$('tvBrand').value}));}catch{}}
