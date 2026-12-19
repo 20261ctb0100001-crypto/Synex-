@@ -28,7 +28,7 @@ function sendKey(key) {
   tvSocket.send(JSON.stringify({ method: "ms.remote.control", params: { Cmd: "Click", DataOfCmd: key, Option: "false", TypeOfRemote: "SendRemoteKey" } }));
 }
 function connectTV(ip) {
-  if (!/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(ip)) throw new Error("Informe um endereço IPv4 válido da TV.");
+  if (!/^[0-9]{1,3}([.][0-9]{1,3}){3}$/.test(ip)) throw new Error("Informe um endereço IPv4 válido da TV.");
   if (tvSocket) { try { tvSocket.close(); } catch {} }
   tvIp = ip; tvState = "connecting";
   const name = Buffer.from("SYNEX TV").toString("base64");
