@@ -9,8 +9,8 @@ const appDir = path.resolve(here, "..");
 const PORT = Number(process.env.PORT || 8787);
 let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0;
 
-const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE" };
-const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER" };
+const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
+const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER", input:"INPUT", guide:"GUIDE", list:"LIST", settings:"SETTINGS", channel_up:"CHANNELUP", channel_down:"CHANNELDOWN", mute:"MUTE", info:"INFO" };
 
 function json(res, code, data) {
   res.writeHead(code, { "Content-Type":"application/json; charset=utf-8", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"Content-Type", "Access-Control-Allow-Methods":"GET,POST,OPTIONS" });
@@ -127,14 +127,14 @@ function sendCommand(command, app, query) {
   if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de enviar comandos.");
   if (tvBrand === "samsung") {
     if (command === "open_app") {
-      const a = String(app || "").toLowerCase(), key = a.includes("netflix") ? samsungKeys.netflix : a.includes("youtube") ? samsungKeys.youtube : null;
+      const a = String(app || "").toLowerCase(), key = a.includes("netflix") ? samsungKeys.netflix : a.includes("youtube") ? samsungKeys.youtube : a.includes("prime") ? samsungKeys["prime video"] : null;
       if (!key) throw new Error("Aplicativo não suportado nesta versão."); return sendSamsung(key);
     }
     const key = samsungKeys[command]; if (!key) throw new Error("Comando não reconhecido."); return sendSamsung(key);
   }
   if (tvBrand === "lg") {
     if (command === "open_app") {
-      const a = String(app || "").toLowerCase(), id = a.includes("netflix") ? "netflix" : a.includes("youtube") ? "youtube.leanback.v4" : null;
+      const a = String(app || "").toLowerCase(), id = a.includes("netflix") ? "netflix" : a.includes("youtube") ? "youtube.leanback.v4" : a.includes("prime") ? "amazon" : a.includes("disney") ? "com.disney.disneyplus-prod" : a.includes("globoplay") ? "com.globo.globotv" : a.includes("channels") ? "luna" : null;
       if (!id) throw new Error("Aplicativo não suportado nesta versão.");
       if (a.includes("youtube") && query) return sendLG("ssap://system.launcher/launch", { id, params:{ contentTarget:"https://www.youtube.com/results?search_query=" + encodeURIComponent(String(query).slice(0,180)) } });
       return sendLG("ssap://system.launcher/launch", { id });
