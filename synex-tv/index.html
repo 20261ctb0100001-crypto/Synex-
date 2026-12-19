@@ -106,18 +106,20 @@ let recognition=null, listening=false;
 function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';speechSynthesis.speak(u)}
 function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
 function interpret(raw){const s=normalize(raw);const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter'];if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
-if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Entendi. Para abrir a Netflix, preciso que a TV esteja conectada ao controle.'};
-if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Entendi. Para abrir o YouTube, preciso conectar à TV.'};
-if(s.includes('aument')&&s.includes('volume'))return {action:'volume_up',reply:'Comando de aumentar o volume reconhecido.'};
-if((s.includes('diminu')||s.includes('baix'))&&s.includes('volume'))return {action:'volume_down',reply:'Comando de diminuir o volume reconhecido.'};
-if(s.includes('pause')||s.includes('pausa'))return {action:'play_pause',reply:'Comando de pausa reconhecido.'};
-if(s.includes('voltar'))return {action:'back',reply:'Comando voltar reconhecido.'};
-if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Comando para abrir a tela inicial reconhecido.'};
-if(s.includes('deslig'))return {action:'power_off',reply:'Comando para desligar reconhecido.'};
-return {action:'unknown',reply:'Ainda não reconheci esse comando. Tente dizer abrir Netflix, aumentar volume ou pausar.'}}
-async function sendCommand(command){status.textContent='Botão pressionado. Enviando comando à TV…';const info=interpret(command);heard.textContent='Você: '+command;
-try{const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,ip:$('tvIp').value.trim()||null})});
-const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){status.textContent=data.message||'Comando executado na TV.';speak(data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';speak('Ainda não estou conectada à televisão.');}
+if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/.*?(?:youtube|vídeos? no youtube|video no youtube)/i,'').replace(/^.*?(?:pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\\s*/i,'').trim();if(!query)query=raw.replace(/.*youtube/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
+if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Vou abrir a Netflix. Para escolher uma série específica, por enquanto use a busca dentro do aplicativo.'};
+if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Vou abrir o YouTube.'};
+if(s.includes('aument')&&s.includes('volume'))return {action:'volume_up',reply:'Aumentando o volume.'};
+if((s.includes('diminu')||s.includes('baix'))&&s.includes('volume'))return {action:'volume_down',reply:'Diminuindo o volume.'};
+if(s.includes('pause')||s.includes('pausa'))return {action:'play_pause',reply:'Pausando ou retomando.'};
+if(s.includes('voltar'))return {action:'back',reply:'Voltando.'};
+if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Abrindo a tela inicial.'};
+if(s.includes('deslig'))return {action:'power_off',reply:'Desligando a TV.'};
+return {action:'unknown',reply:'Ainda não reconheci. Tente: abrir Netflix, pesquisar Minecraft no YouTube ou aumentar o volume.'}}
+async function sendCommand(command){status.textContent='Entendendo seu pedido…';const info=interpret(command);heard.textContent='Você: '+command;
+if(info.action==='unknown'){status.textContent=info.reply;speak(info.reply);return;}
+try{const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null})});
+const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){status.textContent=info.reply||data.message||'Comando enviado à TV.';speak(info.reply||data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';speak('Ainda não estou conectada à televisão.');}
 }catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';speak('Não consegui enviar o comando. Confira a conexão com a televisão.');}}
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
