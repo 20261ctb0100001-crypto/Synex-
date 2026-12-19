@@ -123,7 +123,7 @@ async function connectTV(ip, requestedBrand = "auto") {
     catch { try { return await lgRegister(ip, true); } catch { tvState = "disconnected"; throw new Error("Não identifiquei a TV. Confira o IP, a mesma rede Wi-Fi e tente selecionar LG ou Samsung manualmente."); } }
   }
 }
-function sendCommand(command, app) {
+function sendCommand(command, app, query) {
   if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de enviar comandos.");
   if (tvBrand === "samsung") {
     if (command === "open_app") {
@@ -135,7 +135,9 @@ function sendCommand(command, app) {
   if (tvBrand === "lg") {
     if (command === "open_app") {
       const a = String(app || "").toLowerCase(), id = a.includes("netflix") ? "netflix" : a.includes("youtube") ? "youtube.leanback.v4" : null;
-      if (!id) throw new Error("Aplicativo não suportado nesta versão."); return sendLG("ssap://system.launcher/launch", { id });
+      if (!id) throw new Error("Aplicativo não suportado nesta versão.");
+      if (a.includes("youtube") && query) return sendLG("ssap://system.launcher/launch", { id, params:{ contentTarget:"https://www.youtube.com/results?search_query=" + encodeURIComponent(String(query).slice(0,180)) } });
+      return sendLG("ssap://system.launcher/launch", { id });
     }
     if (command === "power" || command === "power_off") return sendLG("ssap://system/turnOff");
     if (command === "volume_up") return sendLG("ssap://audio/volumeUp");
