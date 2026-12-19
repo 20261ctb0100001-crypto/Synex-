@@ -162,10 +162,10 @@ async function findLatestYouTubeVideo(query) {
   });
   if (!response.ok) throw new Error("O YouTube não respondeu à pesquisa agora.");
   const page = await response.text();
-  const match = /"videoRenderer":\\{"videoId":"([A-Za-z0-9_-]{11})"/.exec(page);
+  const match = /"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"/.exec(page);
   if (!match) throw new Error("Não encontrei vídeos recentes para essa pesquisa. Tente falar o nome do canal.");
   const snippet = page.slice(match.index, match.index + 12000);
-  const titleMatch = /"title":\\{"runs":\\[\\{"text":"((?:\\\\.|[^"\\\\])*)"/.exec(snippet);
+  const titleMatch = /"title":\{"runs":\[\{"text":"((?:\\.|[^"\\])*)"/.exec(snippet);
   let title = "vídeo encontrado";
   if (titleMatch) { try { title = JSON.parse('"' + titleMatch[1] + '"'); } catch {} }
   return { videoId:match[1], title };
