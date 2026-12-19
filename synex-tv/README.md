@@ -1,22 +1,28 @@
 # SYNEX TV
 
-Protótipo PWA de controle por voz em português para Samsung Smart TV.
+Aplicação experimental de controle local por voz e botões para TVs LG com webOS e Samsung Smart TV.
 
-## O que funciona nesta etapa
-- Interface responsiva instalável pelo Chrome quando publicada em HTTPS.
-- Reconhecimento de voz do navegador (quando suportado e autorizado).
-- Interpretação inicial de comandos em português.
-- Controles visuais e respostas faladas.
+## Recursos implementados
+- Interface responsiva em português.
+- Escolha entre detecção automática, LG ou Samsung.
+- Reconhecimento de voz quando o navegador oferece suporte e a permissão é concedida.
+- Ponte local em Node.js para comunicação com a TV pela rede.
+- Comandos básicos de navegação, volume, reprodução e abertura de alguns aplicativos.
 
-## O que ainda não está conectado
-O navegador não consegue controlar com segurança uma Samsung TV apenas com o endereço IP. A comunicação local Samsung Remote usa WebSocket e pode exigir autorização/token e uma ponte nativa/local; uma página HTTPS comum não deve tentar contornar certificados ou permissões do navegador.
+## Iniciar no Android (Termux)
+Consulte [o guia da ponte local](./bridge/README.md). Mantenha a ponte aberta no Termux e acesse `http://localhost:8787` no Chrome do mesmo celular.
 
-A rota `POST /api/tv/command` é um contrato futuro, ainda não implementado. Até existir uma ponte autenticada e testada, o app informa que entendeu o comando, mas não afirma que executou na TV.
+## Compatibilidade e limitações
+- A conexão LG usa a interface local webOS; a conexão Samsung usa Samsung Remote. A compatibilidade varia conforme modelo e versão do software.
+- A detecção automática tenta Samsung primeiro e LG depois; não garante identificação.
+- A TV deve estar ligada e, normalmente, na mesma rede Wi-Fi do aparelho que executa a ponte.
+- Pareamento e comandos ainda precisam ser validados em uma TV física. Conectar o WebSocket não garante que todos os comandos serão aceitos.
+- Ligar uma TV em standby pode não ser suportado. Na LG, o comando de energia implementado envia desligamento.
+- Abrir Netflix/YouTube depende dos identificadores de aplicativo disponíveis no modelo.
+- O app não acessa o histórico privado da Netflix nem garante retomar automaticamente um episódio.
 
-## Próxima etapa para controle real
-Escolher e configurar uma integração suportada: SmartThings com OAuth e permissões adequadas, ou uma ponte local confiável (por exemplo, Home Assistant/serviço companion) que se comunique com a TV na mesma rede. Não colocar tokens, senhas ou chaves no JavaScript público.
+## Segurança
+A ponte local é destinada ao uso no próprio aparelho. Não publique a porta do serviço na internet, não encaminhe a porta 8787 no roteador e não use em redes públicas. Não armazene senhas ou tokens no repositório.
 
-A retomada da última série da Netflix não é garantida: depende das funções disponíveis na TV/Netflix e não há acesso livre ao histórico privado da conta.
-
-## Testar
-Abra `index.html` em um servidor HTTPS para permitir microfone e instalação PWA. No Chrome Android, autorize o microfone. Reconhecimento de voz pode variar por navegador.
+## Estado do projeto
+Protótipo em desenvolvimento. A interface e a ponte estão implementadas, mas a compatibilidade final precisa ser testada com cada modelo de TV.
