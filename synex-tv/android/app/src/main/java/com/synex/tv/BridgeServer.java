@@ -81,8 +81,8 @@ public class BridgeServer extends NanoHTTPD {
     String name=android.util.Base64.encodeToString("SYNEX TV".getBytes(),android.util.Base64.NO_WRAP);
     Request req=new Request.Builder().url("wss://"+ip+":8002/api/v2/channels/samsung.remote.control?name="+java.net.URLEncoder.encode(name,"UTF-8")).build();
     tv=client.newWebSocket(req,new WebSocketListener(){
-      @Override public void onOpen(WebSocket w,Response r){connected=true;connectLatch.countDown();}
-      @Override public void onFailure(WebSocket w,Throwable t,Response r){connectError="Samsung: "+t.getMessage();connectLatch.countDown();connected=false;}
+      @Override public void onOpen(WebSocket w,okhttp3.Response r){connected=true;connectLatch.countDown();}
+      @Override public void onFailure(WebSocket w,Throwable t,okhttp3.Response r){connectError="Samsung: "+t.getMessage();connectLatch.countDown();connected=false;}
       @Override public void onClosed(WebSocket w,int c,String reason){connected=false;}
     });
     if(!connectLatch.await(9,TimeUnit.SECONDS)||!connected)throw new IOException(connectError==null?"Samsung não respondeu. Confira o IP e autorize o app na TV.":connectError);
@@ -95,7 +95,7 @@ public class BridgeServer extends NanoHTTPD {
       String url=secure?"wss://"+ip+":3001":"ws://"+ip+":3000";
       Request req=new Request.Builder().url(url).build();
       tv=client.newWebSocket(req,new WebSocketListener(){
-        @Override public void onOpen(WebSocket w,Response r){
+        @Override public void onOpen(WebSocket w,okhttp3.Response r){
           try{
             JSONArray perms=new JSONArray(Arrays.asList("LAUNCH","LAUNCH_WEBAPP","CONTROL_AUDIO","CONTROL_POWER","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_MOUSE_AND_KEYBOARD","READ_RUNNING_APPS"));
             JSONObject manifest=new JSONObject().put("manifestVersion",1).put("appVersion","1.0").put("permissions",perms);
@@ -113,14 +113,14 @@ public class BridgeServer extends NanoHTTPD {
               String purl=lgPointerPath.startsWith("ws")?lgPointerPath:(lgPointerPath.startsWith("/")?"ws://"+ip+":3000"+lgPointerPath:"ws://"+ip+":3000/"+lgPointerPath);
               Request pr=new Request.Builder().url(purl).build();
               pointer=client.newWebSocket(pr,new WebSocketListener(){
-                @Override public void onOpen(WebSocket p,Response r){connected=true;connectLatch.countDown();}
-                @Override public void onFailure(WebSocket p,Throwable t,Response r){connectError="Canal de botões LG: "+t.getMessage();connectLatch.countDown();}
+                @Override public void onOpen(WebSocket p,okhttp3.Response r){connected=true;connectLatch.countDown();}
+                @Override public void onFailure(WebSocket p,Throwable t,okhttp3.Response r){connectError="Canal de botões LG: "+t.getMessage();connectLatch.countDown();}
                 @Override public void onClosed(WebSocket p,int c,String reason){pointer=null;}
               });
             } else if("error".equals(m.optString("type")) && !connected){connectError="A LG recusou o pareamento. Confirme na tela da TV.";connectLatch.countDown();}
           }catch(Exception e){connectError=e.getMessage();connectLatch.countDown();}
         }
-        @Override public void onFailure(WebSocket w,Throwable t,Response r){connectError=t.getMessage();connectLatch.countDown();}
+        @Override public void onFailure(WebSocket w,Throwable t,okhttp3.Response r){connectError=t.getMessage();connectLatch.countDown();}
         @Override public void onClosed(WebSocket w,int c,String reason){if(tv==w)connected=false;}
       });
       if(connectLatch.await(14,TimeUnit.SECONDS)&&connected)return new JSONObject().put("connected",true).put("brand","lg").put("message","LG conectada. Autorize na TV se aparecer uma solicitação.");
