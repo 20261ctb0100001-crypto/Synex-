@@ -1,0 +1,18 @@
+{
+  "name": "SYNEX TV",
+  "short_name": "SYNEX TV",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090810",
+  "theme_color": "#090810",
+  "description": "Controle de voz para Samsung Smart TV",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
