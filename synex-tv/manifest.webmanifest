@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#090810",
   "theme_color": "#090810",
-  "description": "Controle de voz para Samsung Smart TV",
+  "description": "Controle de voz para TVs LG webOS e Samsung Smart TV",
   "icons": [
     {
       "src": "./icon.svg",
