@@ -53,7 +53,8 @@ function connectSamsung(ip) {
   const url = `wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encodeURIComponent(name)}`;
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url, { rejectUnauthorized:false, handshakeTimeout:7000 });
-    let settled = false;\n    const timer = setTimeout(() => { if (!settled && ws.readyState !== WebSocket.OPEN) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado na conexão Samsung.")); } }, 8000);
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled && ws.readyState !== WebSocket.OPEN) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado na conexão Samsung.")); } }, 8000);
     ws.on("open", () => { if (settled) return; settled = true; clearTimeout(timer); tvSocket = ws; tvBrand = "samsung"; tvState = "connected"; resolve({ connected:true, brand:"samsung", message:"Conexão WebSocket aberta. Se a Samsung pedir autorização, selecione Permitir." }); });
     ws.on("message", raw => { if (raw.toString().includes("ms.channel.unauthorized")) tvState = "authorization_required"; });
     ws.on("close", () => { if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; } });
