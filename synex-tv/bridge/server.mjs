@@ -7,72 +7,114 @@ import WebSocket from "ws";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, "..");
 const PORT = Number(process.env.PORT || 8787);
-let tvSocket = null;
-let tvIp = null;
-let tvState = "disconnected";
+let tvSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0;
 
-const keys = {
-  power: "KEY_POWER", power_off: "KEY_POWER", volume_up: "KEY_VOLUP",
-  volume_down: "KEY_VOLDOWN", back: "KEY_RETURN", home: "KEY_HOME",
-  play_pause: "KEY_PLAY", up: "KEY_UP", down: "KEY_DOWN",
-  left: "KEY_LEFT", right: "KEY_RIGHT", enter: "KEY_ENTER",
-  netflix: "KEY_NETFLIX", youtube: "KEY_YOUTUBE"
-};
+const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE" };
+const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER" };
 
 function json(res, code, data) {
-  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
+  res.writeHead(code, { "Content-Type":"application/json; charset=utf-8", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"Content-Type", "Access-Control-Allow-Methods":"GET,POST,OPTIONS" });
   res.end(JSON.stringify(data));
 }
-function sendKey(key) {
+function sendSamsung(key) {
   if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("TV não conectada.");
-  tvSocket.send(JSON.stringify({ method: "ms.remote.control", params: { Cmd: "Click", DataOfCmd: key, Option: "false", TypeOfRemote: "SendRemoteKey" } }));
+  tvSocket.send(JSON.stringify({ method:"ms.remote.control", params:{ Cmd:"Click", DataOfCmd:key, Option:"false", TypeOfRemote:"SendRemoteKey" } }));
 }
-function connectTV(ip) {
-  if (!/^[0-9]{1,3}([.][0-9]{1,3}){3}$/.test(ip)) throw new Error("Informe um endereço IPv4 válido da TV.");
-  if (tvSocket) { try { tvSocket.close(); } catch {} }
-  tvIp = ip; tvState = "connecting";
+function sendLG(uri, payload = {}) {
+  if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("TV não conectada.");
+  tvSocket.send(JSON.stringify({ id:String(++lgRequestId), type:"request", uri, payload }));
+}
+function lgRegister(ip, secure = false) {
+  const url = secure ? `wss://${ip}:3001` : `ws://${ip}:3000`;
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url, secure ? { rejectUnauthorized:false, handshakeTimeout:7000 } : { handshakeTimeout:7000 });
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; ws.terminate(); reject(new Error("Tempo esgotado no pareamento LG.")); } }, 9000);
+    ws.on("open", () => {
+      const permissions = ["CONTROL_AUDIO","CONTROL_POWER","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","READ_RUNNING_APPS","LAUNCH"];
+      const manifest = { manifestVersion:1, appVersion:"1.1", signed:{ created:"20240101", appId:"com.synex.tv", vendorId:"synex", localizedAppNames:{ "":"SYNEX TV" }, localizedVendorNames:{ "":"SYNEX" }, permissions, serial:"SYNEX-TV-LOCAL" }, permissions };
+      ws.send(JSON.stringify({ type:"register", payload:{ pairingType:"PROMPT", manifest } }));
+    });
+    ws.on("message", raw => {
+      let msg; try { msg = JSON.parse(raw.toString()); } catch { return; }
+      if (msg.type === "registered") {
+        settled = true; clearTimeout(timer); tvSocket = ws; tvBrand = "lg"; tvState = "connected";
+        resolve({ connected:true, brand:"lg", message:"Pedido de pareamento LG enviado. Se a TV pedir autorização, selecione Permitir." });
+      } else if (msg.type === "error" && !settled) {
+        settled = true; clearTimeout(timer); reject(new Error("A TV LG recusou o pareamento."));
+      }
+    });
+    ws.on("error", err => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } });
+    ws.on("close", () => { if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; } });
+  });
+}
+function connectSamsung(ip) {
   const name = Buffer.from("SYNEX TV").toString("base64");
   const url = `wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encodeURIComponent(name)}`;
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(url, { rejectUnauthorized: false, handshakeTimeout: 10000 });
-    tvSocket = ws;
-    const timer = setTimeout(() => { if (ws.readyState !== WebSocket.OPEN) { tvState = "disconnected"; ws.terminate(); reject(new Error("Tempo esgotado. Confira IP, Wi-Fi e compatibilidade da TV.")); } }, 11000);
-    ws.on("open", () => { clearTimeout(timer); tvState = "connected"; resolve({ connected: true, message: "Pedido enviado. Se a TV mostrar autorização, selecione Permitir." }); });
-    ws.on("message", data => {
-      const msg = data.toString();
-      if (msg.includes("ms.channel.unauthorized")) tvState = "authorization_required";
-      if (msg.includes("ms.channel.connect")) tvState = "connected";
-    });
-    ws.on("close", () => { if (tvSocket === ws) { tvState = "disconnected"; tvSocket = null; } });
-    ws.on("error", err => { clearTimeout(timer); if (tvSocket === ws) tvState = "disconnected"; reject(new Error("Não foi possível abrir conexão com a TV: " + err.message)); });
+    const ws = new WebSocket(url, { rejectUnauthorized:false, handshakeTimeout:7000 });
+    const timer = setTimeout(() => { if (ws.readyState !== WebSocket.OPEN) { ws.terminate(); reject(new Error("Tempo esgotado na conexão Samsung.")); } }, 8000);
+    ws.on("open", () => { clearTimeout(timer); tvSocket = ws; tvBrand = "samsung"; tvState = "connected"; resolve({ connected:true, brand:"samsung", message:"Pedido enviado. Se a Samsung mostrar autorização, selecione Permitir." }); });
+    ws.on("message", raw => { if (raw.toString().includes("ms.channel.unauthorized")) tvState = "authorization_required"; });
+    ws.on("close", () => { if (tvSocket === ws) { tvSocket = null; tvState = "disconnected"; } });
+    ws.on("error", err => { clearTimeout(timer); reject(err); });
   });
 }
-const server = http.createServer(async (req, res) => {
+async function connectTV(ip, requestedBrand = "auto") {
+  if (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(ip) || ip.split(".").some(n => Number(n) > 255)) throw new Error("Informe um endereço IPv4 válido da TV.");
+  if (tvSocket) { try { tvSocket.close(); } catch {} tvSocket = null; }
+  tvIp = ip; tvState = "connecting"; tvBrand = null;
+  const brand = ["auto","lg","samsung"].includes(requestedBrand) ? requestedBrand : "auto";
+  if (brand === "samsung") return connectSamsung(ip);
+  if (brand === "lg") {
+    try { return await lgRegister(ip, false); }
+    catch { try { return await lgRegister(ip, true); } catch { tvState = "disconnected"; throw new Error("Não consegui conectar à LG. Confira o IP, a mesma rede Wi-Fi e se a TV é compatível com webOS."); } }
+  }
+  try { return await connectSamsung(ip); }
+  catch {
+    try { return await lgRegister(ip, false); }
+    catch { try { return await lgRegister(ip, true); } catch { tvState = "disconnected"; throw new Error("Não identifiquei a TV. Confira o IP, a mesma rede Wi-Fi e tente selecionar LG ou Samsung manualmente."); } }
+  }
+}
+function sendCommand(command, app) {
+  if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de enviar comandos.");
+  if (tvBrand === "samsung") {
+    if (command === "open_app") {
+      const a = String(app || "").toLowerCase(), key = a.includes("netflix") ? samsungKeys.netflix : a.includes("youtube") ? samsungKeys.youtube : null;
+      if (!key) throw new Error("Aplicativo não suportado nesta versão."); return sendSamsung(key);
+    }
+    const key = samsungKeys[command]; if (!key) throw new Error("Comando não reconhecido."); return sendSamsung(key);
+  }
+  if (tvBrand === "lg") {
+    if (command === "open_app") {
+      const a = String(app || "").toLowerCase(), id = a.includes("netflix") ? "netflix" : a.includes("youtube") ? "youtube.leanback.v4" : null;
+      if (!id) throw new Error("Aplicativo não suportado nesta versão."); return sendLG("ssap://system.launcher/launch", { id });
+    }
+    if (command === "power" || command === "power_off") return sendLG("ssap://system/turnOff");
+    if (command === "volume_up") return sendLG("ssap://audio/volumeUp");
+    if (command === "volume_down") return sendLG("ssap://audio/volumeDown");
+    if (command === "play_pause") return sendLG("ssap://media.controls/togglePlay");
+    if (lgButtons[command]) return sendLG("ssap://com.webos.service.networkinput/sendButton", { button:lgButtons[command] });
+    throw new Error("Comando não reconhecido.");
+  }
+  throw new Error("Marca da TV não identificada.");
+}
+
+const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") return json(res, 204, {});
-  if (req.url === "/api/status") return json(res, 200, { state: tvState, ip: tvIp });
+  if (req.url === "/api/status") return json(res, 200, { state:tvState, ip:tvIp, brand:tvBrand });
   if (req.method === "POST" && (req.url === "/api/tv/connect" || req.url === "/api/tv/command")) {
-    let body = "";
-    req.on("data", chunk => body += chunk);
+    let body = ""; req.on("data", chunk => body += chunk);
     req.on("end", async () => {
       try {
         const data = JSON.parse(body || "{}");
         if (req.url === "/api/tv/connect") {
-          const result = await connectTV(String(data.ip || "").trim());
-          return json(res, 200, { ...result, state: tvState });
+          const result = await connectTV(String(data.ip || "").trim(), String(data.brand || "auto").toLowerCase());
+          return json(res, 200, { ...result, state:tvState });
         }
-        const command = String(data.command || "");
-        if (command === "open_app") {
-          const app = String(data.app || "").toLowerCase();
-          const key = app.includes("netflix") ? keys.netflix : app.includes("youtube") ? keys.youtube : null;
-          if (!key) throw new Error("Aplicativo não suportado nesta versão.");
-          sendKey(key);
-        } else {
-          const key = keys[command];
-          if (!key) throw new Error("Comando não reconhecido.");
-          sendKey(key);
-        }
-        return json(res, 200, { connected: true, success: true, message: "Comando enviado à TV." });
-      } catch (err) { return json(res, 400, { connected: tvState === "connected", success: false, message: err.message }); }
+        sendCommand(String(data.command || ""), data.app);
+        return json(res, 200, { connected:true, success:true, brand:tvBrand, message:"Comando enviado à TV." });
+      } catch (err) { return json(res, 400, { connected:tvState === "connected", success:false, message:err.message }); }
     });
     return;
   }
@@ -81,9 +123,8 @@ const server = http.createServer(async (req, res) => {
   if (!target.startsWith(appDir + path.sep)) { res.writeHead(403); return res.end("Forbidden"); }
   fs.readFile(target, (err, content) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
-    const ext = path.extname(target);
-    const types = { ".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript", ".svg":"image/svg+xml", ".webmanifest":"application/manifest+json", ".json":"application/json" };
-    res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" }); res.end(content);
+    const ext = path.extname(target), types = { ".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript", ".svg":"image/svg+xml", ".webmanifest":"application/manifest+json", ".json":"application/json" };
+    res.writeHead(200, { "Content-Type":types[ext] || "application/octet-stream" }); res.end(content);
   });
 });
 server.listen(PORT, "0.0.0.0", () => console.log(`SYNEX TV bridge em http://localhost:${PORT}`));
