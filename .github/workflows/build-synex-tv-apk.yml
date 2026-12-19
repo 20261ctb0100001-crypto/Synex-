@@ -1,4 +1,4 @@
-name: Build SYNEX TV APK
+name: Build and publish SYNEX TV APK
 
 on:
   workflow_dispatch:
@@ -6,6 +6,9 @@ on:
     paths:
       - 'synex-tv/android/**'
       - '.github/workflows/build-synex-tv-apk.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -22,8 +25,14 @@ jobs:
       - name: Build APK
         working-directory: synex-tv/android
         run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Prepare direct APK download
+        run: cp synex-tv/android/app/build/outputs/apk/debug/app-debug.apk SYNEX-TV.apk
+      - name: Publish APK directly in GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: SYNEX-TV-Android
-          path: synex-tv/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
+          tag_name: synex-tv-latest
+          name: SYNEX TV - versão mais recente
+          body: APK Android do SYNEX TV. Baixe SYNEX-TV.apk e instale diretamente, sem extrair ZIP.
+          files: SYNEX-TV.apk
+          overwrite_files: true
+          make_latest: true
