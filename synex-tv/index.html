@@ -133,7 +133,7 @@ h1{display:none}.sub{display:none}
 <button class="btn wide" id="connect">⌁ Iniciar pareamento</button>
 <div id="pairSteps" style="display:none;margin-top:13px"><p class="section-title">Aguardando autorização</p><p class="hint">1. Olhe para a tela da televisão.<br>2. Se aparecer “Permitir dispositivo” ou “Allow”, confirme usando o controle original.<br>3. Aguarde a confirmação de conexão aqui.</p><p class="hint">Na LG, confirme o pedido de pareamento na tela se aparecer. Na Samsung, selecione Permitir se a TV pedir autorização.</p></div>
 <p class="hint" id="connectInfo">O serviço de conexão já funciona dentro do aplicativo SYNEX TV. Digite o IP da televisão e toque em Iniciar pareamento. Celular e TV precisam estar na mesma rede Wi-Fi.</p></section>
-<section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Entre no YouTube” · “Aumente o volume” · “Pause” · “Volte” · “Vá para a tela inicial”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
+<section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Pesquise Minecraft no YouTube” · “Toque o último vídeo do Felipe Neto” · “Aumente o volume” · “Pause” · “Volte”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
 <div class="footer">SYNEX TV · Controle local pela rede Wi-Fi · LG webOS e Samsung Smart TV compatíveis.</div>
 <nav class="bottom-dock" aria-label="Ações principais"><button class="dock-btn" id="dockPair"><span class="dock-icon">↗</span><span>Parear TV</span></button><button class="dock-btn mic-dock" id="dockMic"><span class="dock-icon">🎙</span><span>Falar com a SYNEX</span></button><button class="dock-btn" id="dockAbout"><span class="dock-icon">ⓘ</span><span>Sobre</span></button></nav>
 </main>
@@ -149,7 +149,7 @@ let query=normalize(raw)
 .replace(/\b(?:no|na|do|da)\s+youtube\b/g,' ')
 .replace(/\byoutube\b/g,' ')
 .replace(/\b(?:o|a)?\s*(?:ultimo|mais recente|mais novo)\s+video(?:\s+(?:dele|dela|do canal))?\b/g,' ')
-.replace(/\b(?:video|videos|e|dele|dela|canal)\b/g,' ')
+.replace(/\b(?:o|a|video|videos|e|dele|dela|canal)\b/g,' ')
 .replace(/\s+/g,' ').trim();
 if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: último vídeo do Felipe Neto.'};
 return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
