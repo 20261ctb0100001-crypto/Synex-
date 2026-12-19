@@ -184,6 +184,21 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (req.method === "POST" && req.url === "/api/tv/volume/set") {
+    let body = ""; req.on("data", chunk => body += chunk);
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        const level = Number(data.level);
+        if (!Number.isInteger(level) || level < 0 || level > 100) throw new Error("Informe um volume entre 0 e 100.");
+        if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de ajustar o volume.");
+        if (tvBrand !== "lg") throw new Error("Ajustar para um número exato por voz está disponível nesta versão para TVs LG.");
+        await lgRequest("ssap://audio/setVolume", { volume:level });
+        return json(res, 200, { connected:true, success:true, brand:tvBrand, volume:level, message:"Volume ajustado para " + level + "." });
+      } catch (err) { return json(res, 400, { connected:tvState === "connected", success:false, message:err.message }); }
+    });
+    return;
+  }
   if (req.method === "POST" && (req.url === "/api/tv/connect" || req.url === "/api/tv/command")) {
     let body = ""; req.on("data", chunk => body += chunk);
     req.on("end", async () => {
