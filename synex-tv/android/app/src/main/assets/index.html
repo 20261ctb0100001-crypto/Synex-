@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090810"><meta name="description" content="Controle inteligente de voz para TVs LG e Samsung">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<title>SYNEX TV</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#090909;--muted:#929292;--purple:#d6d6d6;--line:#292929}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f8f5ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:520px;margin:auto;padding:17px 14px 26px}.top{display:flex;justify-content:space-between;align-items:center;margin:2px 0 19px}.brand{font-weight:850;letter-spacing:2px;font-size:22px}.brand span{color:#fff}.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:7px 10px}
+h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 16px}
+.card{background:#080808;border:1px solid #242424;border-radius:19px;padding:15px;margin:11px 0;box-shadow:0 8px 28px #000}
+.voice{text-align:center;padding:20px 16px}.mic{width:82px;height:82px;border-radius:50%;border:1px solid #777;background:radial-gradient(circle,#292929,#080808 72%);color:white;font-size:31px;box-shadow:0 0 0 7px #ffffff08,0 10px 35px #000;cursor:pointer}.mic:disabled{opacity:.55}.voice h2{font-size:19px;margin:16px 0 5px}.status{font-size:13px;color:#c7b9e6;min-height:20px}.heard{color:#fff;font-size:14px;margin-top:12px;min-height:20px}
+.section-title{font-weight:700;margin:0 0 13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.btn{border:1px solid #303030;background:linear-gradient(145deg,#181818,#090909);color:#fff;border-radius:15px;padding:14px 8px;min-height:74px;font:inherit;cursor:pointer}.btn b{display:block;font-size:13px;margin-top:7px}.btn:active,.mic:active{transform:scale(.98)}.wide{width:100%;margin-top:10px}.row{display:flex;gap:9px}.row .btn{flex:1}.input{width:100%;background:#050505;border:1px solid #303030;border-radius:12px;padding:13px;color:white;font:inherit}.hint{font-size:12px;line-height:1.5;color:var(--muted)}.notice{border-left:2px solid #777;padding:10px 12px;background:#101010;border-radius:8px;color:#dedede;font-size:13px;line-height:1.5}.danger{color:#ffc6a8}.footer{text-align:center;color:#706a7d;font-size:11px;margin-top:24px}
+
+/* Controle físico LG */
+.remote-card{max-width:370px;margin:10px auto;padding:17px 19px 21px;border-radius:30px;background:linear-gradient(155deg,#171717,#050505 72%);border:1px solid #353535;box-shadow:inset 0 1px 1px #ffffff12,0 18px 42px #000;position:relative;overflow:hidden}
+.remote-card:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,#ffffff08,transparent 30%,transparent 70%,#0003);pointer-events:none}
+.remote-top,.remote-row,.remote-apps,.remote-volume{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.remote-top{margin-bottom:28px}.remote-row{margin:15px 0}.remote-key{border:1px solid #050505;background:linear-gradient(145deg,#292929,#111);color:#f3f4f6;border-radius:50%;width:49px;height:49px;display:grid;place-items:center;font:inherit;font-size:19px;box-shadow:0 3px 5px #0008,inset 0 1px 1px #ffffff1a;cursor:pointer;flex:none}
+.remote-key small{font-size:8px;line-height:1.1;letter-spacing:.2px}.remote-key:active,.remote-app:active{transform:scale(.95);filter:brightness(1.3)}
+.remote-power{background:linear-gradient(145deg,#555,#242424);border-color:#777;font-size:24px}
+.remote-help{font-size:21px}.remote-spacer{width:49px}
+.remote-wheel{width:218px;height:218px;margin:2px auto 13px;border-radius:50%;background:radial-gradient(circle,#292929 0 34%,#171717 35% 68%,#090909 69%);border:2px solid #050505;box-shadow:inset 0 2px 9px #000b,0 2px 4px #ffffff0a;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;align-items:center;justify-items:center;position:relative}
+.remote-wheel .remote-key{width:54px;height:54px;background:transparent;border:0;box-shadow:none;font-size:27px}
+.remote-wheel .ok{width:72px;height:72px;background:linear-gradient(145deg,#333,#151515);border:2px solid #0b0c0e;font-weight:800;font-size:15px}
+.w-up{grid-column:2;grid-row:1}.w-left{grid-column:1;grid-row:2}.w-ok{grid-column:2;grid-row:2}.w-right{grid-column:3;grid-row:2}.w-down{grid-column:2;grid-row:3}
+.remote-controls{display:flex;gap:12px;justify-content:space-between;margin:8px 0 13px}
+.remote-volume{gap:8px}.remote-volume .remote-key{width:48px;height:42px;border-radius:13px}
+.remote-slider{height:38px;flex:1;border-radius:20px;border:1px solid #08090b;background:linear-gradient(90deg,#36393f,#1a1c20);display:flex;align-items:center;justify-content:space-around;color:#ddd;font-size:12px}
+.remote-apps{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.remote-app{min-height:37px;border:1px solid #333;border-radius:24px;background:linear-gradient(145deg,#242424,#101010);color:#f4f4f5;font-weight:750;font-size:12px;cursor:pointer;box-shadow:0 2px 4px #0008}
+.remote-logo{text-align:center;color:#c5c5c5;font-weight:800;letter-spacing:1px;font-size:18px;margin:25px 0 0}
+.remote-label{text-align:center;color:#8e9299;font-size:10px;margin:-17px 0 14px}
+@media(max-width:390px){.remote-card{padding:17px 17px 23px}.remote-wheel{width:210px;height:210px}}
+
+/* SYNEX TV — layout vertical sem corpo de controle */
+body{background:#000}
+main{max-width:480px;padding:14px 16px 112px}
+.top{margin-bottom:8px}.action-status{max-width:360px;margin:0 auto 12px;padding:9px 13px;border:1px solid #252525;border-radius:12px;background:#090909;color:#aaa;text-align:center;font-size:12px;min-height:36px}.action-status.active{color:#eee;border-color:#454545}
+h1{display:none}.sub{display:none}
+.voice{display:none}
+.card.remote-shell{background:transparent;border:0;box-shadow:none;padding:4px 0 12px;margin:0}
+.remote-card{max-width:360px;margin:0 auto;padding:10px 8px 16px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.remote-card:before{display:none}
+.remote-top{justify-content:center;margin:3px 0 20px}
+.remote-top .remote-help{display:none}
+.remote-row{justify-content:center;gap:26px;margin:13px 0}
+.remote-key{width:56px;height:56px;border:1px solid #292929;background:radial-gradient(circle at 35% 25%,#242424,#080808 72%);box-shadow:0 5px 16px #000,inset 0 1px 1px #ffffff12}
+.remote-power{width:66px;height:66px;background:radial-gradient(circle at 35% 25%,#ff344e,#760013 78%);border:1px solid #ff5264;box-shadow:0 0 22px #c0003038}
+.remote-row .remote-key small{font-size:8px}
+.remote-wheel{width:216px;height:216px;background:radial-gradient(circle,#111 0 34%,#080808 35% 68%,#030303 69%);border:1px solid #303030;box-shadow:0 0 20px #ffffff08;margin:10px auto 16px}
+.remote-wheel .remote-key{width:56px;height:56px;background:transparent;border:0;box-shadow:none}
+.remote-wheel .ok{width:72px;height:72px;background:radial-gradient(circle at 35% 25%,#242424,#080808);border:1px solid #303030}
+.remote-controls{justify-content:center;gap:120px;margin:10px 0 15px}
+.remote-controls .remote-key{width:54px;height:54px}
+.remote-volume{max-width:290px;margin:10px auto 0}
+.remote-volume .remote-key{width:48px;height:44px;border-radius:14px}
+.remote-slider{background:transparent;border:0;color:#999}
+.remote-apps{max-width:310px;margin:20px auto 0;gap:10px 12px}
+.remote-app{min-height:43px;border-radius:24px;background:linear-gradient(145deg,#181818,#050505);border:1px solid #292929;box-shadow:0 4px 13px #000;font-size:13px}
+.remote-logo,.remote-label{display:none}
+.bottom-dock{position:fixed;z-index:20;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:460px;margin:auto;display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:center;gap:0;padding:10px 8px 8px;border:1px solid #303030;border-radius:36px;background:rgba(7,7,7,.96);box-shadow:0 8px 32px #000,0 0 20px #ffffff08;backdrop-filter:blur(18px)}
+.dock-btn{border:0;background:transparent;color:#eee;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:12px;cursor:pointer}
+.dock-btn + .dock-btn{border-left:1px solid #292929}
+.dock-btn .dock-icon{font-size:23px;line-height:1}
+.dock-btn.mic-dock .dock-icon{width:58px;height:58px;border:2px solid #a832ff;border-radius:50%;display:grid;place-items:center;color:#c36aff;font-size:25px;box-shadow:0 0 20px #8c22ff66}
+.dock-btn.mic-dock{margin-top:-22px}
+#connectCard{scroll-margin-top:16px}
+@media(max-height:740px){.remote-wheel{width:190px;height:190px}.remote-wheel .remote-key{width:50px;height:50px}.remote-wheel .ok{width:66px;height:66px}.remote-apps{margin-top:12px}}
+
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">SYNEX <span>TV</span></div><div class="pill" id="connection">TV não conectada</div></header><div class="action-status" id="actionStatus" role="status">Conecte sua TV para começar.</div>
+<h1>Seu controle inteligente.</h1><p class="sub">Controle TVs LG e Samsung e dê comandos em português usando sua voz.</p>
+<section class="card voice">
+<button class="mic" id="mic" aria-label="Falar comando">🎙</button>
+<h2>Toque e fale com SYNEX</h2><div class="status" id="voiceStatus">Toque no microfone para começar</div><div class="heard" id="heard">Ex.: “Abra a Netflix”</div>
+</section>
+<section class="card remote-shell"><div class="remote-card" aria-label="Botões do controle remoto">
+
+<div class="remote-top">
+<button class="remote-key remote-power" data-command="power" aria-label="Ligar ou desligar">⏻</button>
+<button class="remote-key remote-help" data-command="info" aria-label="Informações">▣<small>?</small></button>
+</div>
+<div class="remote-row">
+<button class="remote-key" data-command="input" aria-label="Entrada">◉<small>INPUT</small></button>
+<button class="remote-key" data-command="guide" aria-label="Guia">☷<small>GUIDE</small></button>
+</div>
+<div class="remote-row" style="margin-top:-5px">
+<button class="remote-key" data-command="home" aria-label="Início">⌂</button>
+<button class="remote-key" data-command="ai" aria-label="AI">✿<small>AI</small></button>
+<button class="remote-key" data-command="list" aria-label="Lista">123<small>LIST</small></button>
+</div>
+<div class="remote-wheel" aria-label="Setas e botão OK">
+<button class="remote-key w-up" data-command="up" aria-label="Cima">⌃</button>
+<button class="remote-key w-left" data-command="left" aria-label="Esquerda">‹</button>
+<button class="remote-key ok w-ok" data-command="enter" aria-label="OK">OK</button>
+<button class="remote-key w-right" data-command="right" aria-label="Direita">›</button>
+<button class="remote-key w-down" data-command="down" aria-label="Baixo">⌄</button>
+</div>
+<div class="remote-controls">
+<button class="remote-key" data-command="back" aria-label="Voltar">↶</button>
+<button class="remote-key" data-command="settings" aria-label="Configurações">⚙</button>
+</div>
+<div class="remote-volume">
+<button class="remote-key" data-command="volume_down" aria-label="Diminuir volume">−</button>
+<div class="remote-slider"><span>🔇</span><span>VOLUME</span><span>＋</span></div>
+<button class="remote-key" data-command="volume_up" aria-label="Aumentar volume">＋</button>
+</div>
+<div class="remote-volume" style="margin-top:8px">
+<button class="remote-key" data-command="channel_down" aria-label="Canal anterior">⌄</button>
+<div class="remote-slider"><span>CANAL</span></div>
+<button class="remote-key" data-command="channel_up" aria-label="Próximo canal">⌃</button>
+</div>
+<div class="remote-apps">
+<button class="remote-app" data-command="open_app" data-app="Netflix">NETFLIX</button>
+<button class="remote-app" data-command="open_app" data-app="Prime Video">prime video</button>
+<button class="remote-app" data-command="open_app" data-app="Disney+">Disney+</button>
+<button class="remote-app" data-command="open_app" data-app="Globoplay">globoplay</button>
+<button class="remote-app" data-command="open_app" data-app="LG Channels">LG Channels</button>
+<button class="remote-app" data-command="open_app" data-app="Alexa">alexa</button>
+</div>
+<div class="remote-logo">◉ LG</div>
+</div>
+<p class="hint" style="text-align:center">Toque nos botões para controlar a TV.</p>
+</section>
+<section class="card" id="connectCard"><p class="section-title">Conectar à sua TV</p>
+<div class="notice" style="margin-bottom:13px">Deixe a TV ligada e conecte o celular à mesma rede Wi-Fi. Na primeira conexão, a TV pode mostrar uma janela pedindo autorização. Se aparecer, escolha <b>Permitir</b>.</div>
+<label class="hint" for="tvBrand">Marca da TV</label><select class="input" id="tvBrand" style="margin:8px 0 10px"><option value="auto">Detectar automaticamente</option><option value="lg">LG</option><option value="samsung">Samsung</option></select><label class="hint" for="tvIp">Endereço IP da TV</label><input class="input" id="tvIp" placeholder="Ex.: 192.168.0.119" inputmode="decimal" style="margin:8px 0 10px">
+<button class="btn wide" id="connect">⌁ Iniciar pareamento</button>
+<div id="pairSteps" style="display:none;margin-top:13px"><p class="section-title">Aguardando autorização</p><p class="hint">1. Olhe para a tela da televisão.<br>2. Se aparecer “Permitir dispositivo” ou “Allow”, confirme usando o controle original.<br>3. Aguarde a confirmação de conexão aqui.</p><p class="hint">Na LG, confirme o pedido de pareamento na tela se aparecer. Na Samsung, selecione Permitir se a TV pedir autorização.</p></div>
+<p class="hint" id="connectInfo">Abra esta página pelo endereço local do SYNEX TV Bridge (http://localhost:8787) com a ponte em execução no Termux ou computador.</p></section>
+<section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Entre no YouTube” · “Aumente o volume” · “Pause” · “Volte” · “Vá para a tela inicial”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
+<div class="footer">SYNEX TV · Controle local pela rede Wi-Fi · LG webOS e Samsung Smart TV compatíveis.</div>
+<nav class="bottom-dock" aria-label="Ações principais"><button class="dock-btn" id="dockPair"><span class="dock-icon">↗</span><span>Parear TV</span></button><button class="dock-btn mic-dock" id="dockMic"><span class="dock-icon">🎙</span><span>Falar com a SYNEX</span></button><button class="dock-btn" id="dockAbout"><span class="dock-icon">ⓘ</span><span>Sobre</span></button></nav>
+</main>
+<script>
+const $=id=>document.getElementById(id), status=$('actionStatus'), heard=$('heard');
+let recognition=null, listening=false;
+function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';speechSynthesis.speak(u)}
+function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+function interpret(raw){const s=normalize(raw);const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
+if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/^(?:por favor\\s*)?(?:abra|abre|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\\s+/i,'').replace(/\\b(?:no|na|do|da)\\s+youtube\\b/ig,'').replace(/\\byoutube\\b/ig,'').replace(/\\b(?:vídeos?|videos?|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|e)\\b/ig,'').replace(/^de\\s+/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
+if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Vou abrir a Netflix. Para escolher uma série específica, por enquanto use a busca dentro do aplicativo.'};
+if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Vou abrir o YouTube.'};
+if(s.includes('aument')&&s.includes('volume'))return {action:'volume_up',reply:'Aumentando o volume.'};
+if((s.includes('diminu')||s.includes('baix'))&&s.includes('volume'))return {action:'volume_down',reply:'Diminuindo o volume.'};
+if(s.includes('pause')||s.includes('pausa'))return {action:'play_pause',reply:'Pausando ou retomando.'};
+if(s.includes('voltar'))return {action:'back',reply:'Voltando.'};
+if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Abrindo a tela inicial.'};
+if(s.includes('deslig'))return {action:'power_off',reply:'Desligando a TV.'};
+return {action:'unknown',reply:'Ainda não reconheci. Tente: abrir Netflix, pesquisar Minecraft no YouTube ou aumentar o volume.'}}
+async function sendCommand(command, app=null, query=null){status.textContent='Entendendo seu pedido…';const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:interpret(command);heard.textContent='Você: '+(app?app:command);
+if(info.action==='unknown'){status.textContent=info.reply;speak(info.reply);return;}
+try{const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null})});
+const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){status.textContent=info.reply||data.message||'Comando enviado à TV.';speak(info.reply||data.message||'Pronto.');}else{status.textContent=data.message||'A TV ainda não está conectada.';speak('Ainda não estou conectada à televisão.');}
+}catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';speak('Não consegui enviar o comando. Confira a conexão com a televisão.');}}
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
+recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
+recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
+$('mic').addEventListener('click',startVoice);$('dockMic').addEventListener('click',startVoice);$('dockPair').addEventListener('click',()=>{$('connectCard').scrollIntoView({behavior:'smooth',block:'start'});});$('dockAbout').addEventListener('click',()=>{$('connectInfo').scrollIntoView({behavior:'smooth',block:'center'});});
+document.addEventListener('click',event=>{const button=event.target.closest('button[data-command]');if(!button)return;event.preventDefault();const command=button.dataset.command;if(!command)return;if(command==='ai'){startVoice();return;}button.disabled=true;status.classList.add('active');status.textContent='Enviando comando: '+(button.dataset.app||command)+'…';sendCommand(command,button.dataset.app||null).catch(e=>{status.textContent=e.message||'Falha no comando.';}).finally(()=>{button.disabled=false;});});
+$('connect').addEventListener('click',async()=>{const ip=$('tvIp').value.trim();if(!ip){$('connectInfo').textContent='Digite o IP da TV para iniciar.';return}$('pairSteps').style.display='block';$('connectInfo').textContent='Tentando conectar à TV…';$('connection').textContent='Conectando…';try{const response=await fetch('/api/tv/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip,brand:$('tvBrand').value})});const data=await response.json();if(!response.ok)throw new Error(data.message||'Não foi possível conectar');$('connection').textContent=data.brand==='lg'?'LG conectada':data.brand==='samsung'?'Samsung conectada':'TV conectada';$('connectInfo').textContent=data.message||'Confira a tela da TV e autorize o SYNEX, se solicitado.';status.textContent='Pedido de conexão enviado. Autorize na televisão se aparecer a janela.';}catch(e){$('connection').textContent='TV não conectada';$('connectInfo').textContent=e.message+' Confira se o celular e a TV estão na mesma rede Wi-Fi e se a TV está ligada. Se for LG, tente selecionar LG manualmente.';status.textContent='Não foi possível conectar.';}});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
