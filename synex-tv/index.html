@@ -70,6 +70,7 @@ h1{display:none}.sub{display:none}
 #connectCard{scroll-margin-top:16px}
 @media(max-height:740px){.remote-wheel{width:190px;height:190px}.remote-wheel .remote-key{width:50px;height:50px}.remote-wheel .ok{width:66px;height:66px}.remote-apps{margin-top:12px}}
 
+.vision-video{display:block;width:100%;max-height:260px;object-fit:contain;background:#050505;border:1px solid #333;border-radius:13px;margin:10px 0}.vision-actions{display:flex;gap:8px}.vision-actions .btn{flex:1;min-height:48px}.vision-info{min-height:22px;color:#d4c5ef;font-size:12px;line-height:1.5;white-space:pre-wrap}
 .chat-card{display:none;margin:14px 0;background:#090909;border:1px solid #292929;border-radius:18px;padding:13px}.chat-card.open{display:block}.chat-log{display:flex;flex-direction:column;gap:9px;max-height:260px;overflow:auto;margin-bottom:12px}.chat-msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap}.chat-msg.user{align-self:flex-end;background:#25202d}.chat-msg.bot{align-self:flex-start;background:#171717;border:1px solid #303030}.chat-compose{display:flex;gap:8px}.chat-compose .input{min-width:0;flex:1}.chat-send{border:1px solid #444;background:#242424;color:white;border-radius:12px;padding:0 16px;font-weight:700}</style>
 </head>
 <body><main>
@@ -133,6 +134,15 @@ h1{display:none}.sub{display:none}
 <button class="btn wide" id="connect">⌁ Iniciar pareamento</button>
 <div id="pairSteps" style="display:none;margin-top:13px"><p class="section-title">Aguardando autorização</p><p class="hint">1. Olhe para a tela da televisão.<br>2. Se aparecer “Permitir dispositivo” ou “Allow”, confirme usando o controle original.<br>3. Aguarde a confirmação de conexão aqui.</p><p class="hint">Na LG, confirme o pedido de pareamento na tela se aparecer. Na Samsung, selecione Permitir se a TV pedir autorização.</p></div>
 <p class="hint" id="connectInfo">O serviço de conexão já funciona dentro do aplicativo SYNEX TV. Digite o IP da televisão e toque em Iniciar pareamento. Celular e TV precisam estar na mesma rede Wi-Fi.</p></section>
+<section class="card" id="visionCard">
+<p class="section-title">Visão inteligente da TV</p>
+<p class="hint">A câmera traseira do celular observa a televisão. Mantenha o celular apontado para a tela, com boa iluminação e sem reflexos. A IA analisa uma imagem por etapa e envia no máximo 8 comandos por execução.</p>
+<textarea class="input" id="visionGoal" rows="2" maxlength="240" style="resize:vertical;min-height:68px">Abra a Netflix, escolha o perfil Rafael Glinski, procure Teen Wolf e tente iniciar a série somente se o título estiver claramente selecionado.</textarea>
+<video class="vision-video" id="visionVideo" autoplay muted playsinline style="display:none"></video>
+<canvas id="visionCanvas" hidden></canvas>
+<div class="vision-actions"><button class="btn" id="visionStart">◉ Ativar visão e executar</button><button class="btn" id="visionStop" disabled>Parar</button></div>
+<p class="vision-info" id="visionInfo">A câmera só será ativada quando você tocar no botão. As imagens serão enviadas de forma privada para análise e não serão exibidas publicamente.</p>
+</section>
 <section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Pesquise Minecraft no YouTube” · “Toque o último vídeo do Felipe Neto” · “Aumente o volume” · “Pause” · “Volte”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
 <div class="footer">SYNEX TV · Controle local pela rede Wi-Fi · LG webOS e Samsung Smart TV compatíveis.</div>
 <nav class="bottom-dock" aria-label="Ações principais"><button class="dock-btn" id="dockPair"><span class="dock-icon">↗</span><span>Parear TV</span></button><button class="dock-btn mic-dock" id="dockMic"><span class="dock-icon">🎙</span><span>Falar com a SYNEX</span></button><button class="dock-btn" id="dockChat"><span class="dock-icon">▤</span><span>Chat</span></button></nav>
@@ -232,6 +242,57 @@ async function sendCommand(command, app=null, query=null, quiet=false){
   return data;
  }catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';if(!quiet)speak(status.textContent);return null;}
 }
+let visionStream=null, visionRunning=false;
+const visionWait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function stopVision(message="Visão pausada."){
+ visionRunning=false;
+ if(visionStream){visionStream.getTracks().forEach(track=>track.stop());visionStream=null;}
+ const video=$('visionVideo');video.pause();video.srcObject=null;video.style.display='none';
+ $('visionStart').disabled=false;$('visionStop').disabled=true;
+ $('visionInfo').textContent=message;
+}
+async function runVisionLoop(){
+ const video=$('visionVideo'),canvas=$('visionCanvas'),ctx=canvas.getContext('2d');
+ const goal=$('visionGoal').value.trim();
+ if(!goal){stopVision("Escreva o que deseja fazer na TV.");return;}
+ visionRunning=true;$('visionStart').disabled=true;$('visionStop').disabled=false;
+ for(let step=1;step<=8&&visionRunning;step++){
+  if(!video.videoWidth){await visionWait(700);step--;continue;}
+  const scale=Math.min(1,960/video.videoWidth);
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+  const image=canvas.toDataURL('image/jpeg',0.68);
+  $('visionInfo').textContent='Analisando a tela — etapa '+step+'/8…';
+  try{
+   const response=await fetch('/api/tv/vision/step',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,image})});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.message||'Falha na visão.');
+   $('visionInfo').textContent='Etapa '+step+'/8 · '+(data.summary||'Tela analisada')+'\n'+(data.reason||'');
+   if(data.action==='done'){stopVision('Concluído: '+data.summary);speak('Concluído. '+data.summary);return;}
+   if(data.action==='ask_user'){stopVision('Preciso da sua ajuda: '+(data.reason||data.summary));speak('Preciso da sua ajuda. '+(data.reason||data.summary));return;}
+   if(data.action==='wait'){await visionWait(1100);continue;}
+   if(!data.executed){stopVision('A IA não enviou um comando. '+(data.reason||''));return;}
+   await visionWait(1500);
+  }catch(error){stopVision('A visão foi interrompida: '+(error.message||'erro desconhecido'));return;}
+ }
+ if(visionRunning)stopVision('Limite de 8 etapas atingido. Confira a tela da TV e, se necessário, inicie outra execução.');
+}
+async function startVision(){
+ if(visionRunning)return;
+ if(!navigator.mediaDevices?.getUserMedia){$('visionInfo').textContent='Este navegador não oferece acesso à câmera. Abra o SYNEX no Chrome.';return;}
+ if(!tvSocketStatusConnected()){ /* local status is checked by the bridge */ }
+ try{
+  $('visionInfo').textContent='Solicitando acesso à câmera…';
+  visionStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  const video=$('visionVideo');video.srcObject=visionStream;video.style.display='block';await video.play();
+  $('visionInfo').textContent='Câmera ativa. Aponte para a TV; começando a análise…';
+  runVisionLoop();
+ }catch(error){stopVision('Não consegui abrir a câmera. Autorize o acesso à câmera no Chrome e tente novamente.');}
+}
+function tvSocketStatusConnected(){return true;}
+$('visionStart').addEventListener('click',startVision);
+$('visionStop').addEventListener('click',()=>stopVision('Você interrompeu a visão.'));
+window.addEventListener('pagehide',()=>{if(visionStream)visionStream.getTracks().forEach(track=>track.stop());});
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
 recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
