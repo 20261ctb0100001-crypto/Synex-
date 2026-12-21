@@ -6,10 +6,21 @@ import WebSocket from "ws";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, "..");
+function loadLocalEnv() {
+  try {
+    const envText = fs.readFileSync(path.join(here, ".env"), "utf8");
+    for (const line of envText.split(/\\r?\\n/)) {
+      const match = /^\\s*([A-Z0-9_]+)\\s*=\\s*(.*?)\\s*$/.exec(line);
+      if (!match || process.env[match[1]]) continue;
+      process.env[match[1]] = match[2].replace(/^["']|["']$/g, "");
+    }
+  } catch {}
+}
+loadLocalEnv();
 const PORT = Number(process.env.PORT || 8787);
 let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0, volumeRepeatTimer = null, volumeRepeatCommand = null;
 
-const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
+const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", play_pause:"KEY_PLAY", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
 const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER", input:"INPUT", guide:"GUIDE", list:"LIST", settings:"SETTINGS", channel_up:"CHANNELUP", channel_down:"CHANNELDOWN", mute:"MUTE", info:"INFO" };
 
 function json(res, code, data) {
@@ -171,9 +182,74 @@ async function findLatestYouTubeVideo(query) {
   return { videoId:match[1], title };
 }
 
+async function askSynexAI(command) {
+  const token = process.env.SYNEX_TV_BRIDGE_TOKEN;
+  if (!token) throw new Error("Falta configurar a chave de conexão da IA no arquivo synex-tv/bridge/.env.");
+  const response = await fetch("https://synex-sync-core.base44.app/functions/synexTvCommand", {
+    method: "POST",
+    headers: { "Content-Type":"application/json", "X-Synex-Bridge-Token":token },
+    body: JSON.stringify({ command:String(command || "").trim().slice(0, 400) }),
+    signal: AbortSignal.timeout(35000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "A IA SYNEX não respondeu.");
+  return data;
+}
+
+async function executeAICommand(info) {
+  if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de enviar comandos.");
+  if (info.action === "unknown") return { connected:true, success:false, message:info.reply || "Não entendi o pedido." };
+  if (info.action === "volume_set") {
+    if (tvBrand !== "lg") throw new Error("O ajuste de volume para um número exato está disponível nesta versão para TVs LG.");
+    await lgRequest("ssap://audio/setVolume", { volume:info.level });
+    return { connected:true, success:true, message:info.reply || "Volume ajustado para " + info.level + "." };
+  }
+  if (info.action === "play_latest_youtube") {
+    if (tvBrand !== "lg") {
+      sendCommand("open_app", "YouTube", info.query);
+      return { connected:true, success:true, message:"Abri o YouTube. Nesta TV, faça a busca pelo canal " + info.query + " e escolha o vídeo mais recente." };
+    }
+    const video = await findLatestYouTubeVideo(info.query);
+    await lgRequest("ssap://system.launcher/launch", {
+      id:"youtube.leanback.v4",
+      params:{ contentTarget:"https://www.youtube.com/watch?v=" + video.videoId }
+    }, 10000);
+    return { connected:true, success:true, title:video.title, message:"Encontrei " + video.title + ". " + (info.reply || "Enviando para reprodução.") };
+  }
+  sendCommand(info.action, info.app || null, info.query || null);
+  let message = info.reply || "Comando enviado à TV.";
+  if (info.action === "open_app" && info.app === "YouTube" && info.query && tvBrand !== "lg") {
+    message = "Abri o YouTube. Pesquise por " + info.query + " na televisão.";
+  }
+  if (info.action === "open_app" && info.app === "Netflix" && info.query) {
+    message = "Abri a Netflix. Agora selecione o perfil e procure " + info.query + " na TV; a navegação interna ainda não é automatizada.";
+  }
+  return { connected:true, success:true, message };
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS") return json(res, 204, {});
   if (req.url === "/api/status") return json(res, 200, { state:tvState, ip:tvIp, brand:tvBrand });
+  if (req.method === "POST" && req.url === "/api/tv/ai-command") {
+    let body = "";
+    req.on("data", chunk => {
+      body += chunk;
+      if (body.length > 3000) req.destroy();
+    });
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        const command = String(data.command || "").trim();
+        if (!command || command.length > 400) throw new Error("Escreva um comando de até 400 caracteres.");
+        const interpreted = await askSynexAI(command);
+        const result = await executeAICommand(interpreted);
+        return json(res, result.success ? 200 : 422, { ...result, action:interpreted.action, app:interpreted.app || null });
+      } catch (err) {
+        return json(res, 400, { connected:tvState === "connected", success:false, message:err.message || "Não consegui processar o comando com a IA." });
+      }
+    });
+    return;
+  }
   if (req.method === "POST" && req.url === "/api/tv/youtube/latest") {
     let body = ""; req.on("data", chunk => body += chunk);
     req.on("end", async () => {
