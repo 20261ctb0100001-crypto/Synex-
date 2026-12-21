@@ -156,13 +156,13 @@ if(latest&&youtubeMention){
 }
 if(youtubeMention||youtubeVerb&&/(pesquis|procura|busca|video|canal|youtuber|assista|assiste|assistir)/.test(s)){
  let query=original
-  .replace(/^(por favor\\s*)?(synex[, ]*)?(abra|abre|abrir)\\s+(o\\s+)?youtube\\s*(e\\s*)?/i,'')
-  .replace(/^(por favor\\s*)?(synex[, ]*)?(pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|assistir|coloque|coloca|bote|quero ver|quero assistir)\\s+/i,'')
-  .replace(/\\b(no|na)\\s+youtube\\b/ig,'')
-  .replace(/\\byoutube\\b/ig,'')
-  .replace(/^(e\\s+)?(assista|assiste|assistir|pesquise|procure|busque|toque|toca|reproduza|coloque|bote)\\s+/i,'')
-  .replace(/\\b(por favor|synex)\\b/ig,'')
-  .replace(/[,.!?;:]/g,' ').replace(/\\s+/g,' ').trim();
+  .replace(/^(por favor\s*)?(synex[, ]*)?(abra|abre|abrir)\s+(o\s+)?youtube\s*(e\s*)?/i,'')
+  .replace(/^(por favor\s*)?(synex[, ]*)?(pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|assistir|coloque|coloca|bote|quero ver|quero assistir)\s+/i,'')
+  .replace(/\b(no|na)\s+youtube\b/ig,'')
+  .replace(/\byoutube\b/ig,'')
+  .replace(/^(e\s+)?(assista|assiste|assistir|pesquise|procure|busque|toque|toca|reproduza|coloque|bote)\s+/i,'')
+  .replace(/\b(por favor|synex)\b/ig,'')
+  .replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
  if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e pesquisar “'+query+'”. Confira o canal e a transmissão antes de reproduzir.'};
  if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Abrindo o YouTube.'};
 }
