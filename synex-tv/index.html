@@ -142,38 +142,47 @@ const $=id=>document.getElementById(id), status=$('actionStatus'), heard=$('hear
 let recognition=null, listening=false;
 function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';speechSynthesis.speak(u)}
 function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
-function interpret(raw){const s=normalize(raw);const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
-if((s.includes('youtube')||s.includes('video'))&&/(ultimo|mais recente|mais novo|video mais novo)/.test(s)){
-let query=normalize(raw)
-.replace(/\b(?:por favor|synex|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|reproduza|reproduzir|toque|toca|tocar|execute|executa)\b/g,' ')
-.replace(/\b(?:no|na|do|da)\s+youtube\b/g,' ')
-.replace(/\byoutube\b/g,' ')
-.replace(/\b(?:o|a)?\s*(?:ultimo|mais recente|mais novo)\s+video(?:\s+(?:dele|dela|do canal))?\b/g,' ')
-.replace(/\b(?:o|a|no|na|do|da|video|videos|e|dele|dela|canal)\b/g,' ')
-.replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
-if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: último vídeo do Felipe Neto.'};
-return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
+function interpret(raw){
+const s=normalize(raw), original=String(raw||'').trim();
+const direct=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];
+if(direct.includes(s))return {action:s,reply:'Comando reconhecido.'};
+const latest=/(ultimo|mais recente|mais novo|video mais novo)/.test(s);
+const youtubeMention=/(youtube|youtu\.be|video|canal|youtuber)/.test(s);
+const youtubeVerb=/\b(abra|abre|abrir|pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|coloque|coloca|bote|executa|execute|quero ver|quero assistir)\b/.test(s);
+if(latest&&youtubeMention){
+ let query=normalize(original).replace(/\b(por favor|synex|youtube|no youtube|na youtube|ultimo|mais recente|mais novo|video mais novo|video|videos|o|a|do canal|canal|dele|dela|do|da|de|e|abra|abre|entre|entra|pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|coloque|coloca|passe|passa|execute|executa)\b/g,' ').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
+ if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: “último vídeo do Felipe Neto”.'};
+ return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
 }
-if(/^(?:por favor )?(?:toque|toca|reproduza|reproduzir|quero ouvir|coloque para tocar|bote para tocar)\b/.test(s)){
-let query=raw.replace(/^(?:por favor\s*)?(?:toque|toca|reproduza|reproduzir|quero ouvir|coloque para tocar|bote para tocar)\s+/i,'').replace(/\b(?:no|na)\s+youtube\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
-if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e procurar '+query+'.'};
+if(youtubeMention||youtubeVerb&&/(pesquis|procura|busca|video|canal|youtuber)/.test(s)){
+ let query=original.replace(/^(por favor\s*)?(synex[, ]*)?(abra|abre|abrir|pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|coloque|coloca|bote|quero ver|quero assistir)\s+/i,'').replace(/\b(no|na)\s+youtube\b/ig,'').replace(/\byoutube\b/ig,'').replace(/\b(video|videos|canal|youtuber|pesquise|pesquisar|procure|procurar|busque|buscar)\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
+ if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e pesquisar '+query+'.'};
+ if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Abrindo o YouTube.'};
 }
-if(/^(?:pesquise|pesquisar|procure|procurar|busque|buscar)\b/.test(s)){
-let query=raw.replace(/^(?:por favor\s*)?(?:pesquise|pesquisar|procure|procurar|busque|buscar)\s+/i,'').replace(/\b(?:no|na)\s+youtube\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
-if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou pesquisar '+query+' no YouTube.'};
+const knownShows=['teen wolf','stranger things','wandinha','wednesday','the witcher','breaking bad','better call saul','la casa de papel','round 6','squid game','cobra kai','outer banks','riverdale','the flash','arrow','supernatural','the vampire diaries','diarios de um vampiro','the originals','legacies','lucifer','you','bridgerton','ginny e georgia','euphoria','elite','dark','black mirror','one piece','avatar','the last of us','game of thrones','house of the dragon','the walking dead','fear the walking dead','prison break','greys anatomy','greys anatomy','suits','manifest','lost','the 100','shadowhunters','sex education','heartstopper','reacher','the boys','invencivel','invincible','arcane','demolidor','daredevil','lupin','berlin','3 body problem','o problema dos 3 corpos','the umbrella academy','locke and key','you','rainha das lagrimas','pousando no amor','one day','dark'];
+const show=knownShows.find(name=>s.includes(name));
+const netflixMention=s.includes('netflix');
+const showIntent=/\b(assista|assiste|assistir|quero ver|quero assistir|abra|abre|abrir|coloque|coloca|bote|reproduza|reproduzir|toque|toca|inicie|iniciar)\b/.test(s);
+if(netflixMention||show&&(showIntent||s.includes('serie')||s.includes('filme'))){
+ let title=show||original.replace(/\b(por favor|synex|abra|abre|abrir|assista|assiste|assistir|quero ver|quero assistir|coloque|coloca|bote|reproduza|reproduzir|toque|toca|inicie|iniciar|a netflix|na netflix|netflix|serie|filme|e|por favor)\b/ig,' ').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
+ let reply='Vou abrir a Netflix.';
+ if(title)reply+=' Procure “'+title+'” na Netflix e selecione Reproduzir. Por enquanto, a TV não permite que a SYNEX escolha sozinha o perfil e o título dentro do aplicativo.';
+ else reply+=' Selecione o perfil e escolha o título na tela da TV.';
+ return {action:'open_app',app:'Netflix',reply};
 }
-if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/^(?:por favor\s*)?(?:abra|abre|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\s+/i,'').replace(/\b(?:no|na|do|da)\s+youtube\b/ig,'').replace(/\byoutube\b/ig,'').replace(/\b(?:vídeos?|videos?|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|e)\b/ig,'').replace(/^de\s+/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
-if(s.includes('netflix')){let reply='Vou abrir a Netflix.';if(s.includes('perfil')||s.includes('assista')||s.includes('assistir'))reply+=' Depois selecione o perfil e procure a série que você pediu na tela da TV. A seleção automática de perfil e série ainda não está disponível.';return {action:'open_app',app:'Netflix',reply};}
-if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Vou abrir o YouTube.'};
-const targetMatch=s.match(/(?:volume\s*(?:para|em)|(?:coloque|deixe|ajuste|mude)\s+(?:o\s+)?volume\s+(?:para|em))\s*(\d{1,3})/);
+if(s.includes('netflix'))return {action:'open_app',app:'Netflix',reply:'Abrindo a Netflix.'};
+const targetMatch=s.match(/(?:volume\s*(?:para|em)|(?:coloque|deixe|ajuste|mude|aumente|diminua)\s+(?:o\s+)?volume\s+(?:para|em))\s*(\d{1,3})/);
 if(targetMatch){const level=Math.max(0,Math.min(100,Number(targetMatch[1])));return {action:'volume_set',level,reply:'Ajustando o volume para '+level+'.'};}
 if(s.includes('aument')&&s.includes('volume'))return {action:'volume_up',reply:'Aumentando o volume.'};
 if((s.includes('diminu')||s.includes('baix'))&&s.includes('volume'))return {action:'volume_down',reply:'Diminuindo o volume.'};
 if(s.includes('pause')||s.includes('pausa'))return {action:'play_pause',reply:'Pausando ou retomando.'};
-if(s.includes('voltar'))return {action:'back',reply:'Voltando.'};
+if(s.includes('voltar')||s.includes('retroced'))return {action:'back',reply:'Voltando.'};
 if(s.includes('inicio')||s.includes('home'))return {action:'home',reply:'Abrindo a tela inicial.'};
 if(s.includes('deslig'))return {action:'power_off',reply:'Desligando a TV.'};
-return {action:'unknown',reply:'Ainda não reconheci. Tente: abrir Netflix, pesquisar Minecraft no YouTube, tocar o último vídeo do Felipe Neto ou aumentar o volume.'}}
+if(s.includes('ligar')||s.includes('liga a tv'))return {action:'power',reply:'Enviando comando para ligar a TV.'};
+if(s.includes('silencio')||s.includes('mudo'))return {action:'mute',reply:'Ativando ou desativando o mudo.'};
+return {action:'unknown',reply:'Ainda não reconheci esse pedido. Você pode falar de forma natural: “abre o YouTube e procura Renato Garcia”, “assista Teen Wolf na Netflix”, “coloque o volume em 20”, “pause” ou “volte”.'};
+}
 async function sendCommand(command, app=null, query=null, quiet=false){status.textContent='Entendendo seu pedido…';const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:interpret(command);heard.textContent='Você: '+(app?app:command);
 if(info.action==='unknown'){status.textContent=info.reply;speak(info.reply);return;}
 try{const endpoint=info.action==='volume_set'?'/api/tv/volume/set':info.action==='play_latest_youtube'?'/api/tv/youtube/latest':'/api/tv/command';const payload=info.action==='volume_set'?{level:info.level}:info.action==='play_latest_youtube'?{query:info.query}:{command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null};const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
