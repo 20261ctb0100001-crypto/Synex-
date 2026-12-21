@@ -9,8 +9,8 @@ const appDir = path.resolve(here, "..");
 function loadLocalEnv() {
   try {
     const envText = fs.readFileSync(path.join(here, ".env"), "utf8");
-    for (const line of envText.split(/\\r?\\n/)) {
-      const match = /^\\s*([A-Z0-9_]+)\\s*=\\s*(.*?)\\s*$/.exec(line);
+    for (const line of envText.split(/\r?\n/)) {
+      const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
       if (!match || process.env[match[1]]) continue;
       process.env[match[1]] = match[2].replace(/^["']|["']$/g, "");
     }
