@@ -154,6 +154,14 @@ let query=normalize(raw)
 if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: último vídeo do Felipe Neto.'};
 return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
 }
+if(/^(?:por favor )?(?:toque|toca|reproduza|reproduzir|quero ouvir|coloque para tocar|bote para tocar)\\b/.test(s)){
+let query=raw.replace(/^(?:por favor\\s*)?(?:toque|toca|reproduza|reproduzir|quero ouvir|coloque para tocar|bote para tocar)\\s+/i,'').replace(/\\b(?:no|na)\\s+youtube\\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\\s+/g,' ').trim();
+if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e procurar '+query+'.'};
+}
+if(/^(?:pesquise|pesquisar|procure|procurar|busque|buscar)\\b/.test(s)){
+let query=raw.replace(/^(?:por favor\\s*)?(?:pesquise|pesquisar|procure|procurar|busque|buscar)\\s+/i,'').replace(/\\b(?:no|na)\\s+youtube\\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\\s+/g,' ').trim();
+if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou pesquisar '+query+' no YouTube.'};
+}
 if((s.includes('youtube')||s.includes('video'))&&(s.includes('pesquis')||s.includes('procura')||s.includes('busca')||s.includes('coloca')||s.includes('coloque')||s.includes('assista')||s.includes('passa'))){let query=raw.replace(/^(?:por favor\s*)?(?:abra|abre|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa)\s+/i,'').replace(/\b(?:no|na|do|da)\s+youtube\b/ig,'').replace(/\byoutube\b/ig,'').replace(/\b(?:vídeos?|videos?|pesquise|pesquisar|procure|procurar|busque|buscar|coloque|coloca|assista|assiste|passe|passa|e)\b/ig,'').replace(/^de\s+/i,'').trim();return {action:'open_app',app:'YouTube',query,reply:query?'Vou abrir o YouTube e procurar '+query+'.':'Vou abrir o YouTube.'};}
 if(s.includes('netflix')){let reply='Vou abrir a Netflix.';if(s.includes('perfil')||s.includes('assista')||s.includes('assistir'))reply+=' Depois selecione o perfil e procure a série que você pediu na tela da TV. A seleção automática de perfil e série ainda não está disponível.';return {action:'open_app',app:'Netflix',reply};}
 if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Vou abrir o YouTube.'};
