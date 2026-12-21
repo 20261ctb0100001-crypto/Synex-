@@ -154,9 +154,16 @@ if(latest&&youtubeMention){
  if(!query)return {action:'unknown',reply:'Diga o nome do canal ou criador. Exemplo: “último vídeo do Felipe Neto”.'};
  return {action:'play_latest_youtube',query,reply:'Procurando o vídeo mais recente de '+query+'.'};
 }
-if(youtubeMention||youtubeVerb&&/(pesquis|procura|busca|video|canal|youtuber)/.test(s)){
- let query=original.replace(/^(por favor\s*)?(synex[, ]*)?(abra|abre|abrir|pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|coloque|coloca|bote|quero ver|quero assistir)\s+/i,'').replace(/\b(no|na)\s+youtube\b/ig,'').replace(/\byoutube\b/ig,'').replace(/\b(video|videos|canal|youtuber|pesquise|pesquisar|procure|procurar|busque|buscar)\b/ig,'').replace(/[,.!?;:]/g,' ').replace(/\s+/g,' ').trim();
- if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e pesquisar '+query+'.'};
+if(youtubeMention||youtubeVerb&&/(pesquis|procura|busca|video|canal|youtuber|assista|assiste|assistir)/.test(s)){
+ let query=original
+  .replace(/^(por favor\\s*)?(synex[, ]*)?(abra|abre|abrir)\\s+(o\\s+)?youtube\\s*(e\\s*)?/i,'')
+  .replace(/^(por favor\\s*)?(synex[, ]*)?(pesquise|pesquisar|procure|procurar|busque|buscar|toque|toca|tocar|reproduza|reproduzir|assista|assiste|assistir|coloque|coloca|bote|quero ver|quero assistir)\\s+/i,'')
+  .replace(/\\b(no|na)\\s+youtube\\b/ig,'')
+  .replace(/\\byoutube\\b/ig,'')
+  .replace(/^(e\\s+)?(assista|assiste|assistir|pesquise|procure|busque|toque|toca|reproduza|coloque|bote)\\s+/i,'')
+  .replace(/\\b(por favor|synex)\\b/ig,'')
+  .replace(/[,.!?;:]/g,' ').replace(/\\s+/g,' ').trim();
+ if(query)return {action:'open_app',app:'YouTube',query,reply:'Vou abrir o YouTube e pesquisar “'+query+'”. Confira o canal e a transmissão antes de reproduzir.'};
  if(s.includes('youtube'))return {action:'open_app',app:'YouTube',reply:'Abrindo o YouTube.'};
 }
 const knownShows=['teen wolf','stranger things','wandinha','wednesday','the witcher','breaking bad','better call saul','la casa de papel','round 6','squid game','cobra kai','outer banks','riverdale','the flash','arrow','supernatural','the vampire diaries','diarios de um vampiro','the originals','legacies','lucifer','you','bridgerton','ginny e georgia','euphoria','elite','dark','black mirror','one piece','avatar','the last of us','game of thrones','house of the dragon','the walking dead','fear the walking dead','prison break','greys anatomy','greys anatomy','suits','manifest','lost','the 100','shadowhunters','sex education','heartstopper','reacher','the boys','invencivel','invincible','arcane','demolidor','daredevil','lupin','berlin','3 body problem','o problema dos 3 corpos','the umbrella academy','locke and key','you','rainha das lagrimas','pousando no amor','one day','dark'];
