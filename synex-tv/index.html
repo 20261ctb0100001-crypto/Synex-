@@ -70,7 +70,7 @@ h1{display:none}.sub{display:none}
 #connectCard{scroll-margin-top:16px}
 @media(max-height:740px){.remote-wheel{width:190px;height:190px}.remote-wheel .remote-key{width:50px;height:50px}.remote-wheel .ok{width:66px;height:66px}.remote-apps{margin-top:12px}}
 
-</style>
+.chat-card{display:none;margin:14px 0;background:#090909;border:1px solid #292929;border-radius:18px;padding:13px}.chat-card.open{display:block}.chat-log{display:flex;flex-direction:column;gap:9px;max-height:260px;overflow:auto;margin-bottom:12px}.chat-msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap}.chat-msg.user{align-self:flex-end;background:#25202d}.chat-msg.bot{align-self:flex-start;background:#171717;border:1px solid #303030}.chat-compose{display:flex;gap:8px}.chat-compose .input{min-width:0;flex:1}.chat-send{border:1px solid #444;background:#242424;color:white;border-radius:12px;padding:0 16px;font-weight:700}</style>
 </head>
 <body><main>
 <header class="top"><div class="brand">SYNEX <span>TV</span></div><div class="pill" id="connection">TV não conectada</div></header><div class="action-status" id="actionStatus" role="status">Conecte sua TV para começar.</div>
@@ -79,7 +79,7 @@ h1{display:none}.sub{display:none}
 <button class="mic" id="mic" aria-label="Falar comando">🎙</button>
 <h2>Toque e fale com SYNEX</h2><div class="status" id="voiceStatus">Toque no microfone para começar</div><div class="heard" id="heard">Ex.: “Abra a Netflix”</div>
 </section>
-<section class="card remote-shell"><div class="remote-card" aria-label="Botões do controle remoto">
+<section class="chat-card" id="chatCard"><p class="section-title">Conversar com a SYNEX</p><div class="chat-log" id="chatLog"><div class="chat-msg bot">Olá! Escreva um comando para a TV.</div></div><form class="chat-compose" id="chatForm"><input class="input" id="chatInput" placeholder="Escreva um comando..." autocomplete="off"><button class="chat-send" type="submit">Enviar</button></form><p class="hint">Comandos que dependem dos menus internos dos aplicativos ainda podem precisar de seleção manual.</p></section><section class="card remote-shell"><div class="remote-card" aria-label="Botões do controle remoto">
 
 <div class="remote-top">
 <button class="remote-key remote-power" data-command="power" aria-label="Ligar ou desligar">⏻</button>
@@ -135,7 +135,7 @@ h1{display:none}.sub{display:none}
 <p class="hint" id="connectInfo">O serviço de conexão já funciona dentro do aplicativo SYNEX TV. Digite o IP da televisão e toque em Iniciar pareamento. Celular e TV precisam estar na mesma rede Wi-Fi.</p></section>
 <section class="card"><p class="section-title">Exemplos de voz</p><p class="hint">“Abra a Netflix” · “Pesquise Minecraft no YouTube” · “Toque o último vídeo do Felipe Neto” · “Aumente o volume” · “Pause” · “Volte”.</p><div class="notice">A retomada automática da última série depende do que a Netflix e a TV permitem consultar. O SYNEX não acessa seu histórico privado da Netflix por conta própria.</div></section>
 <div class="footer">SYNEX TV · Controle local pela rede Wi-Fi · LG webOS e Samsung Smart TV compatíveis.</div>
-<nav class="bottom-dock" aria-label="Ações principais"><button class="dock-btn" id="dockPair"><span class="dock-icon">↗</span><span>Parear TV</span></button><button class="dock-btn mic-dock" id="dockMic"><span class="dock-icon">🎙</span><span>Falar com a SYNEX</span></button><button class="dock-btn" id="dockAbout"><span class="dock-icon">ⓘ</span><span>Sobre</span></button></nav>
+<nav class="bottom-dock" aria-label="Ações principais"><button class="dock-btn" id="dockPair"><span class="dock-icon">↗</span><span>Parear TV</span></button><button class="dock-btn mic-dock" id="dockMic"><span class="dock-icon">🎙</span><span>Falar com a SYNEX</span></button><button class="dock-btn" id="dockChat"><span class="dock-icon">▤</span><span>Chat</span></button></nav>
 </main>
 <script>
 const $=id=>document.getElementById(id), status=$('actionStatus'), heard=$('heard');
@@ -174,6 +174,9 @@ const data=await response.json();if(!response.ok)throw new Error(data.message||'
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
 recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
+function addChatMessage(message,who){const el=document.createElement('div');el.className='chat-msg '+who;el.textContent=message;$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;}
+$('dockChat').addEventListener('click',()=>{$('chatCard').classList.toggle('open');if($('chatCard').classList.contains('open')){$('chatCard').scrollIntoView({behavior:'smooth',block:'center'});$('chatInput').focus();}});
+$('chatForm').addEventListener('submit',async event=>{event.preventDefault();const value=$('chatInput').value.trim();if(!value)return;$('chatInput').value='';addChatMessage(value,'user');status.textContent='Processando sua mensagem…';await sendCommand(value,null,null,true);addChatMessage(status.textContent||'Comando processado.','bot');});
 $('mic').addEventListener('click',startVoice);$('dockMic').addEventListener('click',startVoice);$('dockPair').addEventListener('click',()=>{$('connectCard').scrollIntoView({behavior:'smooth',block:'start'});});$('dockAbout').addEventListener('click',()=>{$('connectInfo').scrollIntoView({behavior:'smooth',block:'center'});});
 let volumeHoldCommand=null, suppressVolumeClickUntil=0;
 async function volumeHoldRequest(action,command){
