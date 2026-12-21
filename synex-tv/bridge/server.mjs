@@ -196,6 +196,20 @@ async function askSynexAI(command) {
   return data;
 }
 
+async function askSynexVision(goal, image) {
+  const token = process.env.SYNEX_TV_BRIDGE_TOKEN;
+  if (!token) throw new Error("Falta configurar a chave da IA no arquivo .env do Termux.");
+  const response = await fetch("https://synex-sync-core.base44.app/functions/synexTvVision", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "X-Synex-Bridge-Token":token },
+    body:JSON.stringify({ goal:String(goal || "").trim().slice(0, 240), image:String(image || "") }),
+    signal:AbortSignal.timeout(45000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "A IA não conseguiu analisar a tela.");
+  return data;
+}
+
 async function executeAICommand(info) {
   if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de enviar comandos.");
   if (info.action === "unknown") return { connected:true, success:false, message:info.reply || "Não entendi o pedido." };
@@ -246,6 +260,35 @@ const server = http.createServer((req, res) => {
         return json(res, result.success ? 200 : 422, { ...result, action:interpreted.action, app:interpreted.app || null });
       } catch (err) {
         return json(res, 400, { connected:tvState === "connected", success:false, message:err.message || "Não consegui processar o comando com a IA." });
+      }
+    });
+    return;
+  }
+  if (req.method === "POST" && req.url === "/api/tv/vision/step") {
+    let body = "";
+    req.on("data", chunk => {
+      body += chunk;
+      if (body.length > 1600000) req.destroy();
+    });
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        const goal = String(data.goal || "").trim();
+        const image = String(data.image || "");
+        if (!goal || goal.length > 240) throw new Error("Descreva um objetivo de até 240 caracteres.");
+        if (!image.startsWith("data:image/jpeg;base64,") || image.length > 1300000) throw new Error("Imagem inválida ou muito grande. Tente novamente.");
+        if (!tvSocket || tvSocket.readyState !== WebSocket.OPEN) throw new Error("Conecte a TV antes de ativar a visão.");
+        const vision = await askSynexVision(goal, image);
+        const allowed = new Set(["up", "down", "left", "right", "enter", "back", "wait", "done", "ask_user"]);
+        if (!allowed.has(vision.action)) throw new Error("A IA retornou uma ação de navegação inválida.");
+        let executed = false;
+        if (["up", "down", "left", "right", "enter", "back"].includes(vision.action)) {
+          sendCommand(vision.action, null, null);
+          executed = true;
+        }
+        return json(res, 200, { connected:true, success:true, ...vision, executed });
+      } catch (err) {
+        return json(res, 400, { connected:tvState === "connected", success:false, message:err.message || "Falha na análise visual." });
       }
     });
     return;
