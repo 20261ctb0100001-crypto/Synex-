@@ -20,7 +20,7 @@ loadLocalEnv();
 const PORT = Number(process.env.PORT || 8787);
 let tvSocket = null, pointerSocket = null, tvIp = null, tvBrand = null, tvState = "disconnected", lgRequestId = 0, volumeRepeatTimer = null, volumeRepeatCommand = null;
 
-const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", play_pause:"KEY_PLAY", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", play_pause:"KEY_PLAY", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
+const samsungKeys = { power:"KEY_POWER", power_off:"KEY_POWER", play_pause:"KEY_PLAY", volume_up:"KEY_VOLUP", volume_down:"KEY_VOLDOWN", mute:"KEY_MUTE", channel_up:"KEY_CHUP", channel_down:"KEY_CHDOWN", back:"KEY_RETURN", home:"KEY_HOME", up:"KEY_UP", down:"KEY_DOWN", left:"KEY_LEFT", right:"KEY_RIGHT", enter:"KEY_ENTER", input:"KEY_SOURCE", guide:"KEY_GUIDE", list:"KEY_CH_LIST", settings:"KEY_MENU", info:"KEY_INFO", netflix:"KEY_NETFLIX", youtube:"KEY_YOUTUBE", "prime video":"KEY_AMAZON" };
 const lgButtons = { back:"BACK", home:"HOME", up:"UP", down:"DOWN", left:"LEFT", right:"RIGHT", enter:"ENTER", input:"INPUT", guide:"GUIDE", list:"LIST", settings:"SETTINGS", channel_up:"CHANNELUP", channel_down:"CHANNELDOWN", mute:"MUTE", info:"INFO" };
 
 function json(res, code, data) {
