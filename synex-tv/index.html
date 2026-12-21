@@ -136,7 +136,7 @@ h1{display:none}.sub{display:none}
 <p class="hint" id="connectInfo">O serviço de conexão já funciona dentro do aplicativo SYNEX TV. Digite o IP da televisão e toque em Iniciar pareamento. Celular e TV precisam estar na mesma rede Wi-Fi.</p></section>
 <section class="card" id="visionCard">
 <p class="section-title">Visão inteligente da TV</p>
-<p class="hint">A câmera traseira do celular observa a televisão. Mantenha o celular apontado para a tela, com boa iluminação e sem reflexos. A IA analisa uma imagem por etapa e envia no máximo 8 comandos por execução.</p>
+<p class="hint">A câmera traseira do celular observa a televisão. Mantenha o celular apontado para a tela, com boa iluminação e sem reflexos. A IA analisa uma imagem por etapa e envia no máximo 8 comandos por execução. Cada etapa usa IA e pode consumir créditos de integração do Base44.</p>
 <textarea class="input" id="visionGoal" rows="2" maxlength="240" style="resize:vertical;min-height:68px">Abra a Netflix, escolha o perfil Rafael Glinski, procure Teen Wolf e tente iniciar a série somente se o título estiver claramente selecionado.</textarea>
 <video class="vision-video" id="visionVideo" autoplay muted playsinline style="display:none"></video>
 <canvas id="visionCanvas" hidden></canvas>
@@ -267,6 +267,7 @@ async function runVisionLoop(){
    const response=await fetch('/api/tv/vision/step',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,image})});
    const data=await response.json();
    if(!response.ok||!data.success)throw new Error(data.message||'Falha na visão.');
+   if(!visionRunning)return;
    $('visionInfo').textContent='Etapa '+step+'/8 · '+(data.summary||'Tela analisada')+'\n'+(data.reason||'');
    if(data.action==='done'){stopVision('Concluído: '+data.summary);speak('Concluído. '+data.summary);return;}
    if(data.action==='ask_user'){stopVision('Preciso da sua ajuda: '+(data.reason||data.summary));speak('Preciso da sua ajuda. '+(data.reason||data.summary));return;}
@@ -280,16 +281,24 @@ async function runVisionLoop(){
 async function startVision(){
  if(visionRunning)return;
  if(!navigator.mediaDevices?.getUserMedia){$('visionInfo').textContent='Este navegador não oferece acesso à câmera. Abra o SYNEX no Chrome.';return;}
- if(!tvSocketStatusConnected()){ /* local status is checked by the bridge */ }
  try{
+  const statusResponse=await fetch('/api/status');
+  const tvStatus=await statusResponse.json();
+  if(tvStatus.state!=='connected'){$('visionInfo').textContent='Conecte a TV primeiro na seção “Conectar à sua TV”.';return;}
   $('visionInfo').textContent='Solicitando acesso à câmera…';
   visionStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   const video=$('visionVideo');video.srcObject=visionStream;video.style.display='block';await video.play();
+  const goal=$('visionGoal').value.trim();
+  if(normalize(goal).includes('netflix')){
+   $('visionInfo').textContent='Abrindo Netflix antes da análise visual…';
+   const opened=await sendCommand('open_app','Netflix',null,true);
+   if(!opened){stopVision('Não consegui abrir a Netflix. Confira a conexão da TV.');return;}
+   await visionWait(3500);
+  }
   $('visionInfo').textContent='Câmera ativa. Aponte para a TV; começando a análise…';
   runVisionLoop();
- }catch(error){stopVision('Não consegui abrir a câmera. Autorize o acesso à câmera no Chrome e tente novamente.');}
+ }catch(error){stopVision('Não consegui iniciar a visão. Confira a conexão e autorize a câmera no Chrome.');}
 }
-function tvSocketStatusConnected(){return true;}
 $('visionStart').addEventListener('click',startVision);
 $('visionStop').addEventListener('click',()=>stopVision('Você interrompeu a visão.'));
 window.addEventListener('pagehide',()=>{if(visionStream)visionStream.getTracks().forEach(track=>track.stop());});
