@@ -210,11 +210,28 @@ if(s.includes('ligar')||s.includes('liga a tv'))return {action:'power',reply:'En
 if(s.includes('silencio')||s.includes('mudo'))return {action:'mute',reply:'Ativando ou desativando o mudo.'};
 return {action:'unknown',reply:'Ainda não reconheci esse pedido. Você pode falar de forma natural: “abre o YouTube e procura Renato Garcia”, “assista Teen Wolf na Netflix”, “coloque o volume em 20”, “pause” ou “volte”.'};
 }
-async function sendCommand(command, app=null, query=null, quiet=false){status.textContent='Entendendo seu pedido…';const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:interpret(command);heard.textContent='Você: '+(app?app:command);
-if(info.action==='unknown'){status.textContent=info.reply;speak(info.reply);return;}
-try{const endpoint=info.action==='volume_set'?'/api/tv/volume/set':info.action==='play_latest_youtube'?'/api/tv/youtube/latest':'/api/tv/command';const payload=info.action==='volume_set'?{level:info.level}:info.action==='play_latest_youtube'?{query:info.query}:{command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null};const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-const data=await response.json();if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');if(data.connected&&data.success){const resultMessage=info.action==='play_latest_youtube'?(data.message||info.reply):(info.reply||data.message||'Comando enviado à TV.');status.textContent=resultMessage;if(!quiet)speak(resultMessage);}else{status.textContent=data.message||'A TV ainda não está conectada.';if(!quiet)speak('Ainda não estou conectada à televisão.');}
-}catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';if(!quiet)speak('Não consegui enviar o comando. Confira a conexão com a televisão.');}}
+async function sendCommand(command, app=null, query=null, quiet=false){
+ status.textContent='Entendendo seu pedido…';
+ heard.textContent='Você: '+(app?app:command);
+ const directCommands=['power','power_off','volume_down','volume_up','back','home','play_pause','up','down','left','right','enter','input','guide','list','ai','settings','channel_up','channel_down','mute','info'];
+ try{
+  if(!app&&!directCommands.includes(command)){
+   const response=await fetch('/api/tv/ai-command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:String(command||'').slice(0,400)})});
+   const data=await response.json();
+   if(!response.ok||!data.success)throw new Error(data.message||'A IA não conseguiu executar esse pedido.');
+   status.textContent=data.message||'Comando enviado à TV.';
+   if(!quiet)speak(status.textContent);
+   return data;
+  }
+  const info=app?{action:'open_app',app,query,reply:'Abrindo '+app+'.'}:{action:command,reply:'Enviando comando para a TV.'};
+  const response=await fetch('/api/tv/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:info.action,app:info.app||null,query:info.query||null,ip:$('tvIp').value.trim()||null})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||'Falha ao enviar comando');
+  if(data.connected&&data.success){status.textContent=info.reply||data.message||'Comando enviado à TV.';if(!quiet)speak(status.textContent);}
+  else{status.textContent=data.message||'A TV ainda não está conectada.';if(!quiet)speak('Ainda não estou conectada à televisão.');}
+  return data;
+ }catch(e){status.textContent=e.message||'Falha ao enviar o comando. Confira a conexão com a TV.';if(!quiet)speak(status.textContent);return null;}
+}
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Reconhecimento de voz indisponível neste navegador. Use Chrome.';return}
 recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
 recognition.onstart=()=>{listening=true;status.textContent='Estou ouvindo…'};recognition.onresult=e=>sendCommand(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent='Não consegui ouvir. Tente novamente.'};recognition.onend=()=>{listening=false;if(status.textContent==='Estou ouvindo…')status.textContent='Toque no microfone para tentar novamente'};recognition.start();}
